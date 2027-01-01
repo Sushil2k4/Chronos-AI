@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CHRONOS AI · Replay laboratory</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #0b1017;
+        color: #eef3fa;
+        margin: 0 auto;
+        padding: 28px 5%;
+        max-width: 1140px;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+      }
+      header,
+      nav,
+      .row {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid #324054;
+        padding-bottom: 20px;
+      }
+      header b {
+        letter-spacing: 3px;
+      }
+      a,
+      em {
+        color: #60e2cb;
+        font-style: normal;
+      }
+      header a {
+        margin-left: auto;
+      }
+      small,
+      p {
+        color: #adc0d7;
+      }
+      small {
+        letter-spacing: 1px;
+      }
+      h1 {
+        font-size: clamp(29px, 5vw, 52px);
+        line-height: 1.1;
+        letter-spacing: -0.045em;
+        margin: 38px 0 12px;
+      }
+      p {
+        max-width: 70ch;
+      }
+      section {
+        background: #111b26;
+        border: 1px solid #2a3b4c;
+        padding: 24px;
+        margin: 24px 0;
+        border-radius: 10px;
+      }
+      select {
+        display: block;
+        background: #172536;
+        color: white;
+        font-size: 15px;
+        padding: 10px 14px;
+        border: 1px solid #485c76;
+        border-radius: 5px;
+        width: 100%;
+      }
+      label {
+        color: #afc4db;
+        font-size: 14px;
+        flex: 1;
+        min-width: 145px;
+      }
+      #chart {
+        margin: 22px 0;
+      }
+      .row {
+        padding: 10px 0;
+        gap: 12px;
+        font:
+          14px ui-monospace,
+          monospace;
+      }
+      .row span {
+        width: 125px;
+      }
+      .row div {
+        flex: 1;
+      }
+      .row i {
+        display: block;
+        height: 20px;
+        background: #7497ff;
+        border-radius: 2px;
+      }
+      .row:first-child i {
+        background: #5cdecb;
+      }
+      .row b {
+        width: 82px;
+        text-align: right;
+      }
+      #strip {
+        display: flex;
+        gap: 4px;
+        margin: 16px 0;
+      }
+      #strip b {
+        flex: 1;
+        background: #7795ff;
+        height: 36px;
+        border-radius: 3px;
+      }
+      #strip b.hit {
+        background: #5cdecb;
+      }
+      #strip b.read {
+        border-bottom: 4px solid white;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 0;
+      }
+      footer {
+        margin: 30px 0;
+      }
+      input {
+        width: 100%;
+        accent-color: #5cdecb;
+      }
+      @media (max-width: 600px) {
+        section {
+          padding: 14px;
+        }
+        .row {
+          font-size: 12px;
+          gap: 6px;
+        }
+        .row span {
+          width: 98px;
+        }
+        .row b {
+          width: 62px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>CHRONOS <em>AI</em></b
+      ><small>RESEARCH REPLAY</small
+      ><a href="https://github.com/Sushil2k4/Chronos-AI">Source ↗</a>
+    </header>
+    <h1>When does learning save a query?</h1>
+    <p>
+      Explore recorded PostgreSQL experiments on 10,000 synthetic transactions.
+      Change the cache budget to see the rankings move. This page uses saved
+      trials and has no database connection.
+    </p>
+    <section>
+      <nav>
+        <label
+          >Study<select id="study">
+            <option value="retention">Retention</option>
+            <option value="planner">Planning · AI</option>
+            <option value="forest">Random forest</option>
+          </select></label
+        >
+        <label
+          >Capacity<select id="size">
+            <option>24</option>
+            <option>96</option>
+          </select></label
+        >
+        <label
+          >Workload<select id="work">
+            <option>All</option>
+          </select></label
+        >
+        <label
+          >Measure<select id="metric">
+            <option value="calls">SQL calls</option>
+            <option value="retrieved">Hours read</option>
+            <option value="p95">Mean p95 (ms)</option>
+            <option value="db">JDBC time (ms)</option>
+          </select></label
+        >
+      </nav>
+      <div id="chart" aria-live="polite">Loading recorded trials…</div>
+      <small id="sample"></small>
+    </section>
+    <section>
+      <h2>One query, four gaps</h2>
+      <p>
+        Recorded AI lookup · Zipf seed 456 · request 69. Move the slider to
+        simulate combining gaps separated by up to a chosen number of cached
+        hours.
+      </p>
+      <div id="strip"></div>
+      <small><em>Green reused</em> · Blue missing · Underline fetched</small>
+      <label
+        >Merge threshold in hours
+        <input id="threshold" type="range" min="0" max="4" value="0"
+      /></label>
+      <b id="trade" aria-live="polite"></b>
+    </section>
+    <footer>
+      <a
+        href="https://github.com/Sushil2k4/Chronos-AI/tree/main/benchmarks/v0.2"
+        >Raw trial data</a
+      >　 ·　<a
+        href="https://github.com/Sushil2k4/Chronos-AI/blob/main/docs/REPORT.md"
+        >Technical report</a
+      >
+    </footer>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const [study, size, work, metric, chart, slider] = [
+        "study",
+        "size",
+        "work",
+        "metric",
+        "chart",
+        "threshold",
+      ].map(get);
+      function render(data) {
+        const groups = new Map();
+        for (const [exp, cap, family, key, calls, retrieved, p95, db] of data) {
+          if (
+            study.value !== exp ||
+            +size.value !== cap ||
+            (work.value !== "All" && work.value !== family)
+          )
+            continue;
+          const g = groups.get(key) || { sum: 0, n: 0 };
+          g.sum += { calls, retrieved, p95, db }[metric.value];
+          g.n++;
+          groups.set(key, g);
+        }
+        const entries = Array.from(groups, ([name, g]) => [
+          name,
+          metric.value === "p95" ? g.sum / g.n : g.sum,
+        ]).sort((a, b) => a[1] - b[1]);
+        chart.replaceChildren();
+        for (const [key, v] of entries) {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.innerHTML = "<span></span><div><i></i></div><b></b>";
+          row.firstChild.textContent = key;
+          row.querySelector("i").style.width =
+            (100 * v) / Math.max(0.001, entries.at(-1)[1]) + "%";
+          row.lastChild.textContent = v.toLocaleString("en", {
+            maximumFractionDigits: 2,
+          });
+          chart.append(row);
+        }
+        get("sample").textContent =
+          groups.values().next().value.n * 60 +
+          " requests per variant · two seeds · lower is better";
+      }
+      function draw() {
+        const missing = [0, 2, 7, 8, 9, 11],
+          read = new Set(missing);
+        let calls = 1;
+        for (let i = 1; i < missing.length; i++) {
+          if (missing[i] - missing[i - 1] - 1 > +slider.value) calls++;
+          else
+            for (let j = missing[i - 1] + 1; j < missing[i]; j++) read.add(j);
+        }
+        get("strip").replaceChildren();
+        for (let i = 0; i < 12; i++) {
+          const b = document.createElement("b");
+          if (!missing.includes(i)) b.classList.add("hit");
+          if (read.has(i)) b.classList.add("read");
+          get("strip").append(b);
+        }
+        get("trade").textContent =
+          slider.value +
+          " h threshold · " +
+          calls +
+          " SQL call" +
+          (calls === 1 ? "" : "s") +
+          " · " +
+          read.size +
+          " hours read · " +
+          (read.size - 6) +
+          " redundant";
+      }
+      draw();
+      slider.oninput = draw;
+      fetch("./trials.json")
+        .then((r) => {
+          if (!r.ok) throw Error();
+          return r.json();
+        })
+        .then((data) => {
+          for (const f of [...new Set(data.map((r) => r[2]))].sort())
+            work.add(new Option(f, f));
+          study.onchange = () => {
+            size.replaceChildren();
+            for (const c of study.value === "planner" ? [48] : [24, 96])
+              size.add(new Option(c + " hours", c));
+            render(data);
+          };
+          size.onchange = work.onchange = metric.onchange = () => render(data);
+          study.onchange();
+        })
+        .catch(
+          () =>
+            (chart.textContent =
+              "Trial data unavailable. Reload or use the raw trial data link below."),
+        );
+    </script>
+  </body>
+</html>
