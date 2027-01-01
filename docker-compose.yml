@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: chronos
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      ROWS: ${ROWS:-10000}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes:
+      - ./database:/docker-entrypoint-initdb.d:ro
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d chronos"]
+      interval: 2s
+      retries: 30
+volumes:
+  pg: {}
