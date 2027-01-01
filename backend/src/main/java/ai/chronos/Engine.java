@@ -22,7 +22,25 @@ public final class Engine {
       int first,
       List<Bucket> rows,
       List<String> states,
-      List<Span> fetched) {}
+      List<Span> fetched,
+      Trace metrics) {}
+
+  public record Trace(
+      int requested,
+      int hits,
+      int missing,
+      List<Span> gaps,
+      double meanGap,
+      int maxGap,
+      double fragmentation,
+      int calls,
+      int retrieved,
+      int redundant,
+      long dbNs,
+      long lookupNs,
+      long mergeNs,
+      long inferenceNs,
+      long totalNs) {}
 
   public record Stats(
       Policy policy,
@@ -121,9 +139,38 @@ public final class Engine {
       while (i < rows.size() && rows.get(i) == null) i++;
       spans.add(new Span(first + begin, first + i));
     }
-    // Bound round trips for fragmented ranges.
-    if (spans.size() > 4) return List.of(new Span(spans.getFirst().from, spans.getLast().to));
     return spans;
+  }
+
+  static Trace trace(
+      int n,
+      int hits,
+      List<Span> raw,
+      List<Span> spans,
+      long db,
+      long lookup,
+      long merge,
+      long inference,
+      long begin) {
+    int missing = n - hits, max = 0, read = 0;
+    for (var gap : raw) max = Math.max(max, gap.to - gap.from);
+    for (var s : spans) read += s.to - s.from;
+    return new Trace(
+        n,
+        hits,
+        missing,
+        raw,
+        raw.isEmpty() ? 0 : (double) missing / raw.size(),
+        max,
+        missing == 0 ? 0 : (double) raw.size() / missing,
+        spans.size(),
+        read,
+        read - missing,
+        db,
+        lookup,
+        merge,
+        inference,
+        System.nanoTime() - begin);
   }
 
   record Access(long last, int prior) {}
@@ -164,6 +211,7 @@ public final class Engine {
   }
 
   public synchronized Answer query(Query q) {
+    long oldDb = dbNs, oldMerge = mergeNs, oldInference = inferenceNs;
     long begin = System.nanoTime(), now = clock.getAsLong();
     int n = q.length(), first = q.first(), stride = policy == Policy.EXACT ? n : 1;
     String id = q.identity();
@@ -187,7 +235,10 @@ public final class Engine {
         hits += stride;
         store.items.put(key, score(key, i, n, e.rows(), e.born(), e.hits() + 1, e.cost()));
       }
-    List<Span> spans = gaps(rows, first);
+    var raw = List.copyOf(gaps(rows, first));
+    List<Span> spans =
+        raw.size() > 4 ? List.of(new Span(raw.getFirst().from, raw.getLast().to)) : raw;
+    long lookup = System.nanoTime() - begin;
     lookupNs += System.nanoTime() - begin;
     for (var span : spans) {
       long start = System.nanoTime();
@@ -219,7 +270,23 @@ public final class Engine {
     else if (hits > 0) partial++;
     reused += hits;
     var answer =
-        new Answer(id, q.hash(), first, List.copyOf(rows), List.copyOf(states), List.copyOf(spans));
+        new Answer(
+            id,
+            q.hash(),
+            first,
+            List.copyOf(rows),
+            List.copyOf(states),
+            List.copyOf(spans),
+            trace(
+                n,
+                hits,
+                raw,
+                spans,
+                dbNs - oldDb,
+                lookup,
+                mergeNs - oldMerge,
+                inferenceNs - oldInference,
+                begin));
     totalNs += System.nanoTime() - begin;
     return answer;
   }

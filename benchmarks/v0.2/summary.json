@@ -1,0 +1,847 @@
+{
+  "NONE": {
+    "all": {
+      "histogram": [
+        0,
+        2000,
+        0,
+        0,
+        0,
+        0
+      ],
+      "nonfull": 2000,
+      "extra": 0,
+      "calls": 2000,
+      "retrieved": 27600,
+      "redundant": 0
+    },
+    "families": {
+      "BURST": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "DASHBOARD": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "HOT": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "OVERLAP": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "RANDOM": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "ROLLING": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "SCAN": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 6000,
+        "redundant": 0
+      },
+      "SHIFT": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "SPARSE": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "ZIPF": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      }
+    }
+  },
+  "EXACT": {
+    "all": {
+      "histogram": [
+        836,
+        1164,
+        0,
+        0,
+        0,
+        0
+      ],
+      "nonfull": 1164,
+      "extra": 0,
+      "calls": 1164,
+      "retrieved": 17568,
+      "redundant": 0
+    },
+    "families": {
+      "BURST": {
+        "histogram": [
+          150,
+          50,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 50,
+        "extra": 0,
+        "calls": 50,
+        "retrieved": 600,
+        "redundant": 0
+      },
+      "DASHBOARD": {
+        "histogram": [
+          192,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 8,
+        "extra": 0,
+        "calls": 8,
+        "retrieved": 96,
+        "redundant": 0
+      },
+      "HOT": {
+        "histogram": [
+          60,
+          140,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 140,
+        "extra": 0,
+        "calls": 140,
+        "retrieved": 1680,
+        "redundant": 0
+      },
+      "OVERLAP": {
+        "histogram": [
+          129,
+          71,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 71,
+        "extra": 0,
+        "calls": 71,
+        "retrieved": 852,
+        "redundant": 0
+      },
+      "RANDOM": {
+        "histogram": [
+          10,
+          190,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 190,
+        "extra": 0,
+        "calls": 190,
+        "retrieved": 2280,
+        "redundant": 0
+      },
+      "ROLLING": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 2400,
+        "redundant": 0
+      },
+      "SCAN": {
+        "histogram": [
+          145,
+          55,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 55,
+        "extra": 0,
+        "calls": 55,
+        "retrieved": 4260,
+        "redundant": 0
+      },
+      "SHIFT": {
+        "histogram": [
+          40,
+          160,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 160,
+        "extra": 0,
+        "calls": 160,
+        "retrieved": 1920,
+        "redundant": 0
+      },
+      "SPARSE": {
+        "histogram": [
+          10,
+          190,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 190,
+        "extra": 0,
+        "calls": 190,
+        "retrieved": 2280,
+        "redundant": 0
+      },
+      "ZIPF": {
+        "histogram": [
+          100,
+          100,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 100,
+        "extra": 0,
+        "calls": 100,
+        "retrieved": 1200,
+        "redundant": 0
+      }
+    }
+  },
+  "LRU": {
+    "all": {
+      "histogram": [
+        957,
+        1026,
+        17,
+        0,
+        0,
+        0
+      ],
+      "nonfull": 1043,
+      "extra": 17,
+      "calls": 1060,
+      "retrieved": 11860,
+      "redundant": 0
+    },
+    "families": {
+      "BURST": {
+        "histogram": [
+          164,
+          36,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 36,
+        "extra": 0,
+        "calls": 36,
+        "retrieved": 160,
+        "redundant": 0
+      },
+      "DASHBOARD": {
+        "histogram": [
+          192,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 8,
+        "extra": 0,
+        "calls": 8,
+        "retrieved": 96,
+        "redundant": 0
+      },
+      "HOT": {
+        "histogram": [
+          144,
+          56,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 56,
+        "extra": 0,
+        "calls": 56,
+        "retrieved": 321,
+        "redundant": 0
+      },
+      "OVERLAP": {
+        "histogram": [
+          186,
+          14,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 14,
+        "extra": 0,
+        "calls": 14,
+        "retrieved": 62,
+        "redundant": 0
+      },
+      "RANDOM": {
+        "histogram": [
+          5,
+          195,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 195,
+        "extra": 0,
+        "calls": 195,
+        "retrieved": 2194,
+        "redundant": 0
+      },
+      "ROLLING": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 222,
+        "redundant": 0
+      },
+      "SCAN": {
+        "histogram": [
+          121,
+          71,
+          8,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 79,
+        "extra": 8,
+        "calls": 87,
+        "retrieved": 4452,
+        "redundant": 0
+      },
+      "SHIFT": {
+        "histogram": [
+          93,
+          99,
+          8,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 107,
+        "extra": 8,
+        "calls": 115,
+        "retrieved": 521,
+        "redundant": 0
+      },
+      "SPARSE": {
+        "histogram": [
+          5,
+          195,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 195,
+        "extra": 0,
+        "calls": 195,
+        "retrieved": 2194,
+        "redundant": 0
+      },
+      "ZIPF": {
+        "histogram": [
+          47,
+          152,
+          1,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 153,
+        "extra": 1,
+        "calls": 154,
+        "retrieved": 1638,
+        "redundant": 0
+      }
+    }
+  },
+  "COST": {
+    "all": {
+      "histogram": [
+        849,
+        878,
+        132,
+        74,
+        32,
+        35
+      ],
+      "nonfull": 1151,
+      "extra": 376,
+      "calls": 1527,
+      "retrieved": 13098,
+      "redundant": 187
+    },
+    "families": {
+      "BURST": {
+        "histogram": [
+          126,
+          57,
+          16,
+          1,
+          0,
+          0
+        ],
+        "nonfull": 74,
+        "extra": 18,
+        "calls": 92,
+        "retrieved": 259,
+        "redundant": 0
+      },
+      "DASHBOARD": {
+        "histogram": [
+          192,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 8,
+        "extra": 0,
+        "calls": 8,
+        "retrieved": 96,
+        "redundant": 0
+      },
+      "HOT": {
+        "histogram": [
+          41,
+          75,
+          29,
+          28,
+          15,
+          12
+        ],
+        "nonfull": 159,
+        "extra": 130,
+        "calls": 289,
+        "retrieved": 1286,
+        "redundant": 61
+      },
+      "OVERLAP": {
+        "histogram": [
+          186,
+          14,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 14,
+        "extra": 0,
+        "calls": 14,
+        "retrieved": 62,
+        "redundant": 0
+      },
+      "RANDOM": {
+        "histogram": [
+          4,
+          189,
+          6,
+          1,
+          0,
+          0
+        ],
+        "nonfull": 196,
+        "extra": 8,
+        "calls": 204,
+        "retrieved": 2204,
+        "redundant": 0
+      },
+      "ROLLING": {
+        "histogram": [
+          0,
+          118,
+          40,
+          22,
+          10,
+          10
+        ],
+        "nonfull": 200,
+        "extra": 114,
+        "calls": 314,
+        "retrieved": 474,
+        "redundant": 54
+      },
+      "SCAN": {
+        "histogram": [
+          172,
+          22,
+          5,
+          0,
+          0,
+          1
+        ],
+        "nonfull": 28,
+        "extra": 5,
+        "calls": 33,
+        "retrieved": 3876,
+        "redundant": 12
+      },
+      "SHIFT": {
+        "histogram": [
+          58,
+          82,
+          24,
+          17,
+          7,
+          12
+        ],
+        "nonfull": 142,
+        "extra": 79,
+        "calls": 221,
+        "retrieved": 1202,
+        "redundant": 60
+      },
+      "SPARSE": {
+        "histogram": [
+          4,
+          191,
+          3,
+          2,
+          0,
+          0
+        ],
+        "nonfull": 196,
+        "extra": 7,
+        "calls": 203,
+        "retrieved": 2218,
+        "redundant": 0
+      },
+      "ZIPF": {
+        "histogram": [
+          66,
+          122,
+          9,
+          3,
+          0,
+          0
+        ],
+        "nonfull": 134,
+        "extra": 15,
+        "calls": 149,
+        "retrieved": 1421,
+        "redundant": 0
+      }
+    }
+  },
+  "AI": {
+    "all": {
+      "histogram": [
+        952,
+        976,
+        55,
+        7,
+        4,
+        6
+      ],
+      "nonfull": 1048,
+      "extra": 81,
+      "calls": 1129,
+      "retrieved": 11682,
+      "redundant": 52
+    },
+    "families": {
+      "BURST": {
+        "histogram": [
+          154,
+          45,
+          1,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 46,
+        "extra": 1,
+        "calls": 47,
+        "retrieved": 223,
+        "redundant": 0
+      },
+      "DASHBOARD": {
+        "histogram": [
+          192,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 8,
+        "extra": 0,
+        "calls": 8,
+        "retrieved": 96,
+        "redundant": 0
+      },
+      "HOT": {
+        "histogram": [
+          117,
+          77,
+          6,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 83,
+        "extra": 6,
+        "calls": 89,
+        "retrieved": 532,
+        "redundant": 0
+      },
+      "OVERLAP": {
+        "histogram": [
+          186,
+          14,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 14,
+        "extra": 0,
+        "calls": 14,
+        "retrieved": 62,
+        "redundant": 0
+      },
+      "RANDOM": {
+        "histogram": [
+          3,
+          185,
+          10,
+          1,
+          1,
+          0
+        ],
+        "nonfull": 197,
+        "extra": 15,
+        "calls": 212,
+        "retrieved": 2208,
+        "redundant": 0
+      },
+      "ROLLING": {
+        "histogram": [
+          0,
+          200,
+          0,
+          0,
+          0,
+          0
+        ],
+        "nonfull": 200,
+        "extra": 0,
+        "calls": 200,
+        "retrieved": 344,
+        "redundant": 0
+      },
+      "SCAN": {
+        "histogram": [
+          156,
+          30,
+          5,
+          1,
+          2,
+          6
+        ],
+        "nonfull": 44,
+        "extra": 13,
+        "calls": 57,
+        "retrieved": 3969,
+        "redundant": 52
+      },
+      "SHIFT": {
+        "histogram": [
+          89,
+          92,
+          15,
+          4,
+          0,
+          0
+        ],
+        "nonfull": 111,
+        "extra": 23,
+        "calls": 134,
+        "retrieved": 553,
+        "redundant": 0
+      },
+      "SPARSE": {
+        "histogram": [
+          4,
+          186,
+          9,
+          1,
+          0,
+          0
+        ],
+        "nonfull": 196,
+        "extra": 11,
+        "calls": 207,
+        "retrieved": 2210,
+        "redundant": 0
+      },
+      "ZIPF": {
+        "histogram": [
+          51,
+          139,
+          9,
+          0,
+          1,
+          0
+        ],
+        "nonfull": 149,
+        "extra": 12,
+        "calls": 161,
+        "retrieved": 1485,
+        "redundant": 0
+      }
+    }
+  }
+}
