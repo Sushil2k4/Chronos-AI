@@ -6,7 +6,6 @@ import pickle
 import time
 
 import numpy as np
-from lightgbm import LGBMClassifier
 from sklearn.ensemble import (RandomForestClassifier, HistGradientBoostingClassifier,
                               HistGradientBoostingRegressor)
 from sklearn.linear_model import LogisticRegression
@@ -84,6 +83,7 @@ def simulate(queries, scores, capacity):
 
 
 def main():
+    from lightgbm import LGBMClassifier
     start = time.perf_counter()
     train, counts = examples(workload(1701, 2400, False))
     splits = {}

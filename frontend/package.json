@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test": "playwright test"
+    "test": "playwright test",
+    "lint": "oxlint src tests"
   },
   "dependencies": {
     "react": "19.2.4",
@@ -15,6 +16,7 @@
     "@playwright/test": "1.58.2",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "oxlint": "1.48.0",
     "typescript": "5.9.3",
     "vite": "7.3.8"
   }
