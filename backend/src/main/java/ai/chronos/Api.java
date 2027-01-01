@@ -1,0 +1,73 @@
+package ai.chronos;
+
+import ai.chronos.Engine.Policy;
+import java.util.*;
+import org.springframework.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api")
+public class Api {
+  final JdbcTemplate db;
+  final Source source;
+  Engine engine;
+
+  Api(JdbcTemplate db) {
+    this.db = db;
+    source = Source.postgres(db);
+    engine = new Engine(source, Policy.LRU, 480 * 96);
+  }
+
+  @PostMapping("/query")
+  public synchronized Object query(@RequestBody Query q) {
+    var a = engine.query(q);
+    return Map.of("trace", a, "values", a.rows().stream().map(b -> b.value(q.op())).toList());
+  }
+
+  @GetMapping("/cache/stats")
+  public synchronized Engine.Stats stats() {
+    return engine.stats();
+  }
+
+  @GetMapping("/cache/entries")
+  public synchronized Object entries() {
+    return engine.store.items.entrySet().stream()
+        .limit(256)
+        .map(e -> Map.of("key", e.getKey(), "entry", e.getValue()))
+        .toList();
+  }
+
+  @GetMapping("/policies")
+  public Policy[] policies() {
+    return Policy.values();
+  }
+
+  @PostMapping("/policies/select")
+  public synchronized void select(
+      @RequestParam Policy policy, @RequestParam(defaultValue = "96") int hours) {
+    if (hours < 1 || hours > 4096) throw new IllegalArgumentException();
+    engine = new Engine(source, policy, 480 * hours);
+  }
+
+  @PostMapping("/cache/reset")
+  public synchronized void reset() {
+    engine.mutate(() -> {});
+  }
+
+  @PostMapping("/adjust")
+  public synchronized int adjust(@RequestParam long id, @RequestParam int cents) {
+    if (id < 1 || cents < 1 || cents > 100000) throw new IllegalArgumentException();
+    int[] changed = {0};
+    engine.mutate(() -> changed[0] = db.update("update sales set cents=? where id=?", cents, id));
+    return changed[0];
+  }
+
+  @ExceptionHandler(IllegalArgumentException.class)
+  public ResponseEntity<?> invalid() {
+    return ResponseEntity.badRequest()
+        .body(
+            Map.of(
+                "error", "Check January 2026 UTC hour boundaries, filters and parameter limits"));
+  }
+}
