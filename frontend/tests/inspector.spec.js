@@ -37,3 +37,17 @@ test("inspect overlap, compare policies and handle outage", async ({
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.locator(".hit")).toHaveCount(0);
 });
+test("planning and pressure diagnostics", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("● Connected").waitFor();
+  await page.getByLabel("Planner · resets cache").selectOption("DP");
+  await page.getByLabel("Policy · resets cache").selectOption("AI_NEIGHBOR");
+  await page.getByLabel("Window (hours)").selectOption("168");
+  await page.getByText("▶ Run query").click();
+  await expect(page.getByText("DP · Execution plan")).toBeVisible();
+  await page.getByText("Cache entries").click();
+  await page.locator("summary").click();
+  await expect(page.locator("details tbody tr")).toHaveCount(64);
+  await page.getByText("Model & design").click();
+  await expect(page.getByText("Window length drift")).toBeVisible();
+});

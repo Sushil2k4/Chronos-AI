@@ -4,9 +4,51 @@ import recorded from "../../benchmarks/results/postgres.json";
 import "./style.css";
 
 type Stats = (typeof recorded)[number]["stats"];
+type Diagnostics = {
+  model: string;
+  planner: string;
+  load: {
+    active: number;
+    shared: number;
+    flights: number;
+    errors: number;
+    overloaded: number;
+    waitNs: number;
+    timeouts: number;
+  };
+  drift: {
+    progress: number;
+    windows: number;
+    divergence: number | null;
+    threshold: number | null;
+    alarm: boolean;
+  };
+  decisions: {
+    action: string;
+    incoming: { hour: number };
+    probability: number | null;
+    utility: number;
+    multiplier: number;
+    threshold: number;
+    victim: { hour: number };
+  }[];
+};
 type Answer = {
   values: (number | null)[];
   trace: {
+    shared: boolean;
+    planningNs: number;
+    plan: { mode: string; estimatesNs: Record<string, number> };
+    metrics: {
+      missing: number;
+      gaps: { from: number; to: number }[];
+      fragmentation: number;
+      calls: number;
+      redundant: number;
+      dbNs: number;
+      mergeNs: number;
+      totalNs: number;
+    };
     identity: string;
     hash: string;
     first: number;
@@ -35,7 +77,25 @@ const pct = (a: number, b: number) =>
   b ? ((100 * a) / b).toFixed(1) + "%" : "—";
 const hour = (i: number) => new Date(Date.UTC(2026, 0, 1, i)).toISOString();
 const stamp = (i: number) => hour(i).slice(5, 13).replace("T", " ") + ":00";
-const policies = ["NONE", "EXACT", "LRU", "COST", "AI"];
+const original = ["NONE", "EXACT", "LRU", "COST", "AI"];
+const policies = [
+  ...original,
+  "NEIGHBOR",
+  "AI_NEIGHBOR",
+  "AI_ADMIT",
+  "AI_EVICT",
+  "FOREST",
+];
+const modes = [
+  "LEGACY",
+  "INDIVIDUAL",
+  "NEAR",
+  "COVER",
+  "FULL",
+  "DP",
+  "LEARNED",
+];
+const ms = (n: number) => (n / 1e6).toFixed(3) + " ms";
 const tabs = [
   "Query inspector",
   "Cache entries",
@@ -84,6 +144,7 @@ function Select({
   );
 }
 function App() {
+  const [diag, observe] = useState<Diagnostics>();
   const [tab, setTab] = useState(0),
     [s, stats] = useState<Stats>(),
     [entries, list] = useState<Entry[]>([]),
@@ -105,15 +166,20 @@ function App() {
     [hours, capacity] = useState(48),
     [workers, threads] = useState(1);
   async function refresh() {
-    const [a, b, c, d] = await Promise.all(
-      ["cache/stats", "cache/entries", "model/info", "workloads"].map((x) =>
-        api(x),
-      ),
+    const [a, b, c, d, e] = await Promise.all(
+      [
+        "cache/stats",
+        "cache/entries",
+        "model/info",
+        "workloads",
+        "diagnostics",
+      ].map((x) => api(x)),
     );
     stats(a);
     list(b);
     info(c);
     options(d);
+    observe(e);
   }
   async function run(fn: () => Promise<void>) {
     wait(true);
@@ -124,6 +190,9 @@ function App() {
     } catch (e) {
       fail(String(e));
       stats(undefined);
+      observe(undefined);
+      list([]);
+      info(undefined);
     } finally {
       wait(false);
     }
@@ -131,6 +200,12 @@ function App() {
   useEffect(() => {
     void run(async () => {});
   }, []);
+  function configure(policy: string, planner: string) {
+    void run(async () => {
+      await api("policies/select?policy=" + policy + "&planner=" + planner, {});
+      result(undefined);
+    });
+  }
   function query(i: number) {
     from(i);
     result(undefined);
@@ -269,12 +344,13 @@ function App() {
                   label="Policy · resets cache"
                   options={policies}
                   value={s?.policy || "LRU"}
-                  change={(v) =>
-                    run(async () => {
-                      await api("policies/select?policy=" + v, {});
-                      result(undefined);
-                    })
-                  }
+                  change={(v) => configure(v, diag?.planner ?? "LEGACY")}
+                />
+                <Select
+                  label="Planner · resets cache"
+                  options={modes}
+                  value={diag?.planner ?? "LEGACY"}
+                  change={(v) => configure(s?.policy ?? "LRU", v)}
                 />
               </section>
               {trace ? (
@@ -312,6 +388,47 @@ function App() {
                         {values.length} reused　 ·　{" "}
                         {stamp(trace.first + values.length)} UTC
                       </small>
+                    </div>
+                  </section>
+                  <section>
+                    <div className="title">
+                      <h2>
+                        {trace.plan.mode} ·{" "}
+                        {trace.shared ? "Shared response" : "Execution plan"}
+                      </h2>
+                      <small className="right">
+                        {trace.metrics.calls} SQL · {trace.metrics.redundant}{" "}
+                        redundant hours · {trace.metrics.gaps.length} gaps
+                      </small>
+                    </div>
+                    <p>
+                      Planning {ms(trace.planningNs)}　 JDBC{" "}
+                      {ms(trace.metrics.dbNs)}　 Merge{" "}
+                      {ms(trace.metrics.mergeNs)}　 Total{" "}
+                      {ms(trace.metrics.totalNs)}
+                    </p>
+                    <small>
+                      Estimated retrieval time for this lookup · alternatives
+                      were not executed
+                    </small>
+                    <div className="costs">
+                      {Object.entries(trace.plan.estimatesNs)
+                        .sort((a, b) => a[1] - b[1])
+                        .map(([m, v]) => (
+                          <div key={m}>
+                            <small>{m}</small>
+                            <code>{ms(v)}</code>
+                            <meter
+                              aria-label={m}
+                              min="0"
+                              max={Math.max(
+                                1,
+                                ...Object.values(trace.plan.estimatesNs),
+                              )}
+                              value={v}
+                            />
+                          </div>
+                        ))}
                     </div>
                   </section>
                   <div className="grid">
@@ -392,6 +509,46 @@ function App() {
                 evictions · {s?.rejected} bypasses · oldest first, up to 256
                 entries
               </p>
+              <details>
+                <summary>
+                  Admission and eviction · {diag?.model} · last 64 pressure
+                  decisions
+                </summary>
+                {diag?.decisions.length ? (
+                  <table>
+                    <thead>
+                      <tr>
+                        {[
+                          "Incoming UTC",
+                          "P(reuse)",
+                          "Base",
+                          "Neighbor ×",
+                          "Candidate",
+                          "Threshold",
+                          "Decision",
+                        ].map((h) => (
+                          <th key={h}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...diag.decisions].reverse().map((d, i) => (
+                        <tr key={i}>
+                          <td>{stamp(d.incoming.hour)}</td>
+                          <td>{d.probability?.toFixed(3) ?? "—"}</td>
+                          <td>{d.utility.toFixed(4)}</td>
+                          <td>{d.multiplier}</td>
+                          <td>{stamp(d.victim.hour)}</td>
+                          <td>{d.threshold.toFixed(4)}</td>
+                          <td>{d.action}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  "No ranked decisions yet. Run a 168-hour query under AI."
+                )}
+              </details>
               <table>
                 <thead>
                   <tr>
@@ -445,7 +602,7 @@ function App() {
                   change={mode}
                 />
                 <Select
-                  label="Compare"
+                  label="Compare · All = original five"
                   options={["All", ...policies]}
                   value={policy}
                   change={select}
@@ -475,7 +632,7 @@ function App() {
                       save(
                         await api(
                           "benchmarks/run?policies=" +
-                            (policy === "All" ? policies.join(",") : policy),
+                            (policy === "All" ? original.join(",") : policy),
                           {
                             workload: work,
                             requests,
@@ -557,8 +714,40 @@ function App() {
           )}
           {tab === 3 && (
             <div className="grid">
+              {diag && (
+                <>
+                  <section>
+                    <h2>Coordination · {diag.model}</h2>
+                    <p>
+                      {diag.load.active} active · {diag.load.flights} in flight
+                      · {diag.load.shared} shared · {ms(diag.load.waitNs)}{" "}
+                      waiting
+                    </p>
+                    <small>
+                      {diag.load.errors} errors · {diag.load.overloaded}{" "}
+                      overloads · {diag.load.timeouts} timeouts
+                    </small>
+                  </section>
+                  <section>
+                    <h2>Window length drift</h2>
+                    <p>
+                      {diag.drift.divergence === null
+                        ? "Collecting observations"
+                        : diag.drift.alarm
+                          ? "Distribution shifted"
+                          : "Within calibration"}{" "}
+                      · {diag.drift.progress} / 500
+                    </p>
+                    <small>
+                      Jensen–Shannon divergence{" "}
+                      {diag.drift.divergence?.toFixed(5) ?? "—"} · threshold{" "}
+                      {diag.drift.threshold?.toFixed(5) ?? "unavailable"}
+                    </small>
+                  </section>
+                </>
+              )}
               <section>
-                <h1>{model?.version ?? "Model unavailable"}</h1>
+                <h1>Reference · {model?.version ?? "Model unavailable"}</h1>
                 {model?.test && (
                   <>
                     <p>
@@ -604,7 +793,7 @@ function App() {
           )}
         </fieldset>
         <footer>
-          SALES.V1　 /　 UTC　 /　 {model?.version ?? "No model"}{" "}
+          SALES.V1　 /　 UTC　 /　 {diag?.model ?? "Offline"}{" "}
           <button className="right" onClick={() => run(async () => {})}>
             Refresh snapshot
           </button>

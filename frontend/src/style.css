@@ -284,3 +284,17 @@ p {
     width: 100%;
   }
 }
+.costs {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.costs > div {
+  flex: 1;
+  min-width: 105px;
+}
+.costs meter {
+  width: 100%;
+  accent-color: var(--accent);
+}
