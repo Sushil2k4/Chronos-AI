@@ -3,6 +3,8 @@
 
 *Intelligence between the query and the database.*
 
+**[Open the recorded research replay](https://sushil2k4.github.io/Chronos-AI/)** · [Technical report (PDF)](docs/REPORT.pdf) · [Study data](benchmarks/v0.2/manifest.md)
+
 A dashboard moves its 24-hour window forward six hours. What does PostgreSQL need to recompute? For an unchanged query on a warm cache, CHRONOS reuses 18 hours and reads six. A second experiment asks whether learning future reuse helps when the cache fills.
 
 ![Actual local inspector showing 18 reused hours and six newly read hours](assets/inspector.png)
@@ -47,7 +49,17 @@ flowchart LR
 
 The public Java Engine accepts a Source and byte budget. PostgreSQL determines every aggregate. The model estimates reuse over the next eight requests. A missing or invalid model falls back to cost-aware ranking. [Design and complexity](docs/ARCHITECTURE.md) · [Research and references](docs/RESEARCH.md) · [Operating limits](docs/LIMITATIONS.md)
 
-## Recorded results
+## Phase II findings
+
+Of the 70 additional SQL calls made by AI in the original trial, 64 came from follow-up reads within requests already needing SQL. [See the gap traces and accounting](docs/FRAGMENTATION_ANALYSIS.md).
+
+- On new planner trials the AI policy issued 698 calls under the original rule and 651 under dynamic programming. One simple covering read per miss also achieved 651.
+- At 24 hours the learned neighborhood policy made 902 calls against LRU's 877. At 96 hours it made 568 against LRU's 587. Its mean p95 was higher at both capacities.
+- The engine now supports concurrent reads and shares identical in-flight requests. In a zero-residency study at eight workers 210 of 720 requests joined a leader. Overlapping nonidentical requests can duplicate work.
+
+Try **DP** and **AI_NEIGHBOR** locally. The default remains LRU with LEGACY planning. The inspector estimates alternatives against the same lookup. Choose FOREST for the experimental random forest. Benchmark lab compares the original five together or any one policy. The public site is a static replay, including an interactive simulation of a recorded lookup.
+
+## Historical v0.1.0 results
 Two trials per workload across ten workload families, 2,000 PostgreSQL-backed requests per policy, 10,000 transactions and a 23,040-byte logical budget. Zero response mismatches in this replay.
 
 | Policy | Hours reused | SQL calls | Hours read | Mean trial p95 |
@@ -98,4 +110,4 @@ mvn -f backend/pom.xml spring-boot:run
 
 In another terminal with Node 22, run `cd frontend && npm ci && npm run build && npx playwright install chromium && npm test`. Playwright starts Vite against port 8080. Use `npm run dev` for interactive development. For the packaged app set APP_URL=http://127.0.0.1:8090 before npm test.
 
-Future experiments include pricing fragmented reads directly, recording eviction decisions and testing on real workloads. [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+For a standalone client run `python examples/query.py` against Docker. [Concurrent API semantics](docs/adr/003-concurrency.md) · [Planner assumptions](docs/adr/002-planning.md) · [Security](SECURITY.md). Research-only prefetch and adaptive experiments stay out of the live request path. [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
