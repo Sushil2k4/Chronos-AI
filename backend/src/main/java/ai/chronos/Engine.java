@@ -10,7 +10,8 @@ public final class Engine {
     NONE,
     EXACT,
     LRU,
-    COST
+    COST,
+    AI
   }
 
   public record Span(int from, int to) {}
@@ -40,7 +41,10 @@ public final class Engine {
       long rejected,
       long used,
       int capacity,
-      long generation) {}
+      long generation,
+      long predictions,
+      long fallback,
+      long inferenceNs) {}
 
   final Source source;
   final Policy policy;
@@ -90,7 +94,10 @@ public final class Engine {
         store.rejected,
         store.used,
         store.capacity,
-        generation);
+        generation,
+        predictions,
+        fallback,
+        inferenceNs);
   }
 
   public synchronized void mutate(Runnable write) {
@@ -98,6 +105,7 @@ public final class Engine {
       write.run();
     } finally {
       store.clear();
+      history.clear();
       generation++;
     }
   }
@@ -118,7 +126,33 @@ public final class Engine {
     return spans;
   }
 
-  Entry score(List<Bucket> rows, long born, int hits, double cost) {
+  record Access(long last, int prior) {}
+
+  final LinkedHashMap<Key, Access> history = new LinkedHashMap<>();
+  Predictor model = Predictor.LIVE;
+  long predictions, fallback, inferenceNs;
+
+  Entry score(
+      Key key, int offset, int length, List<Bucket> rows, long born, int hits, double cost) {
+    if (policy == Policy.AI) {
+      long start = System.nanoTime();
+      var a = history.remove(key);
+      int prior = a == null ? 0 : a.prior();
+      long gap = a == null ? 1000 : Math.min(1000, tick - a.last());
+      history.putLast(key, new Access(tick, Math.min(Integer.MAX_VALUE - 1, prior + 1)));
+      if (history.size() > 8192) history.pollFirstEntry();
+      double p =
+          model == null
+              ? Double.NaN
+              : model.predict(
+                  Math.log1p(gap), Math.log1p(prior), Math.log1p(length), (double) offset / length);
+      inferenceNs += System.nanoTime() - start;
+      if (Double.isFinite(p)) {
+        predictions++;
+        return new Entry(rows, born, tick, hits, p, p * cost / 480, cost);
+      }
+      fallback++;
+    }
     return new Entry(
         rows,
         born,
@@ -151,7 +185,7 @@ public final class Engine {
         Collections.copy(rows.subList(i, i + stride), e.rows());
         Collections.fill(states.subList(i, i + stride), "hit");
         hits += stride;
-        store.items.put(key, score(e.rows(), e.born(), e.hits() + 1, e.cost()));
+        store.items.put(key, score(key, i, n, e.rows(), e.born(), e.hits() + 1, e.cost()));
       }
     List<Span> spans = gaps(rows, first);
     lookupNs += System.nanoTime() - begin;
@@ -171,10 +205,11 @@ public final class Engine {
         if (policy != Policy.NONE) {
           // Stable estimate of aggregation work, independent of noisy wall times.
           double cost = 10 + part.stream().mapToLong(Bucket::count).sum();
+          var key = new Key(id, first + i, stride);
           store.put(
-              new Key(id, first + i, stride),
-              score(part, now, 0, cost),
-              policy == Policy.COST,
+              key,
+              score(key, i, n, part, now, 0, cost),
+              policy == Policy.COST || policy == Policy.AI,
               tick);
         }
       }

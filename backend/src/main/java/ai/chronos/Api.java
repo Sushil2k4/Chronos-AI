@@ -38,6 +38,11 @@ public class Api {
         .toList();
   }
 
+  @GetMapping("/model/info")
+  public Object info() {
+    return Predictor.LIVE == null ? Map.of("status", "fallback") : Predictor.LIVE.info;
+  }
+
   @GetMapping("/policies")
   public Policy[] policies() {
     return Policy.values();
