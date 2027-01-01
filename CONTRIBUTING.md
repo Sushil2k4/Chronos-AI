@@ -1,0 +1,2 @@
+# Contributing
+Use the README developer setup. Include a regression test and run Maven verification against an isolated database. For policy changes replay the same traces across all five policies, report unfavorable workloads and attach hardware, seeds and configuration. Preserve time ordering across train and test. Keep credentials and generated dependencies out of Git. Use focused Conventional Commits. Report sensitive issues privately to the maintainer.
