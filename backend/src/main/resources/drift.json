@@ -1,0 +1,13 @@
+{
+  "reference": [
+    0.41775,
+    0.23275,
+    0.26675,
+    0.08275
+  ],
+  "threshold": 0.001204874889637996,
+  "falseAlarms": 1,
+  "trials": 100,
+  "detections": 100,
+  "meanDelay": 200.0
+}

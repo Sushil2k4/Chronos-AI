@@ -77,6 +77,7 @@ public final class Engine {
       long fallback,
       long inferenceNs) {}
 
+  final Drift drift = new Drift();
   final Coordinator coordinator = new Coordinator();
 
   public Coordinator.Load load() {
@@ -276,6 +277,7 @@ public final class Engine {
     synchronized (this) {
       tick++;
       requested += n;
+      drift.add(n);
       long before = inferenceNs;
       if (policy != Policy.NONE)
         for (int i = 0; i < n; i += stride) {

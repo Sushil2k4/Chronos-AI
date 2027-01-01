@@ -50,6 +50,29 @@ public class Api {
     }
   }
 
+  @GetMapping("/diagnostics")
+  public Object diagnostics() {
+    var current = engine;
+    synchronized (current) {
+      return Map.of(
+          "drift",
+          current.drift.snapshot(),
+          "load",
+          current.load(),
+          "planner",
+          current.mode,
+          "decisions",
+          List.copyOf(current.store.recent),
+          "model",
+          switch (current.policy) {
+            case FOREST -> Forest.LIVE == null ? "COST fallback" : "forest-1";
+            case AI, AI_NEIGHBOR, AI_ADMIT, AI_EVICT ->
+                current.model == null ? "COST fallback" : "reuse-1";
+            default -> "deterministic";
+          });
+    }
+  }
+
   @GetMapping("/load")
   public Object load() {
     return engine.load();
