@@ -1,4 +1,10 @@
-# Does reuse save round trips?
+# Research releases
+[Study controls and outputs](../benchmarks/v0.2/manifest.md) · [Report](REPORT.md) · [Gap accounting](FRAGMENTATION_ANALYSIS.md) · [Tagged reproduction](../benchmarks/v0.1.0/manifest.md)
+
+To reproduce historical numbers use the v0.1.0 tag. Current ReplayTest writes to backend/target/replay and uses the current concurrent engine. Sample live controls never rewrite release data. Rebuild the recorded demonstration with python benchmarks/export.py. Rebuild the PDF with Python Markdown 3.8.2 installed, npm ci in frontend, and CHROME=chrome node frontend/report.mjs from the root.
+
+## Historical v0.1.0 measurements
+### Does reuse save round trips?
 Hypothesis: decomposing requests increases reuse, and a reuse model may protect hot buckets during scans. The measured strongest baseline was interval LRU for SQL calls. AI retrieved 178 fewer hours but issued 70 more SQL calls. Isolated gaps can require several calls even when hit rates rise. The difference in mean trial p95 is too small to infer a speedup. In simulation even retrieved hours increased against LRU despite higher reuse because covering reads include cached hours. Keep LRU as default.
 
 Windows build 26300, i5-12500H, 16 logical processors, 15.7 GiB, Temurin 21.0.13.1, Spring Boot 3.5.12, Docker Desktop PostgreSQL 17.7 Alpine, 10,000 rows. Model reuse-1. Each policy starts empty at 23,040 estimated bytes after ten disposable warmup requests. Seeds 123 and 456 reverse policy order on second trial. Each runs dashboard, sliding windows, truncated Zipf, random, disruptive scans, bursts, changing hot sets, abrupt shift, sparse filters and concurrent overlap. One worker except four for overlap where scheduling varies. Same generated inputs across policies. Each trial uses 100 database or 5000 synthetic requests. Compare all aggregate records to slices of a complete reference read. The simulation uses synthetic counts and Java engine time only.
