@@ -38,6 +38,27 @@ public class Api {
         .toList();
   }
 
+  @GetMapping("/workloads")
+  public Bench.Workload[] workloads() {
+    return Bench.Workload.values();
+  }
+
+  @PostMapping("/benchmarks/run")
+  public synchronized Object run(
+      @RequestBody Bench.Config config, @RequestParam List<Policy> policies) throws Exception {
+    if (config.workload() == null
+        || config.hours() < 1
+        || config.hours() > 1024
+        || config.workers() < 1
+        || config.workers() > 4
+        || config.requests() < 1
+        || config.requests() > (config.simulation() ? 5000 : 150)
+        || policies.isEmpty()
+        || policies.size() > 5
+        || policies.contains(null)) throw new IllegalArgumentException();
+    return Bench.run(source, config, policies);
+  }
+
   @GetMapping("/model/info")
   public Object info() {
     return Predictor.LIVE == null ? Map.of("status", "fallback") : Predictor.LIVE.info;

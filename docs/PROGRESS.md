@@ -8,3 +8,4 @@ Roadmap and gates in order
 5. Verify quickstart, CI configuration, docs and tag.
 Resume with git log -1 and git status, then follow AGENTS.md.
 Phase 1 passed at 47d7c3a on main. Maven test with PG_TEST=true verified randomized parity (720 requests), expiry, memory, duplicate misses and invalidation. Grouped compatible requests after the first test trace failed to exercise partial hits. Next validate offline model and runtime parity.
+Phase 2 on main at fa0b1a6. Python tests passed, horizon 8, test AUC 0.6791. Java parity and admission tests passed after adding repeated scan to exercise eviction. Next run REPLAY=true mvn -f backend/pom.xml test.
