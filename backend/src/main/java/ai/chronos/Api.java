@@ -38,6 +38,11 @@ public class Api {
         .toList();
   }
 
+  @GetMapping("/cache/decisions")
+  public synchronized Object decisions() {
+    return List.copyOf(engine.store.recent);
+  }
+
   @GetMapping("/workloads")
   public Bench.Workload[] workloads() {
     return Bench.Workload.values();
@@ -71,9 +76,11 @@ public class Api {
 
   @PostMapping("/policies/select")
   public synchronized void select(
-      @RequestParam Policy policy, @RequestParam(defaultValue = "96") int hours) {
+      @RequestParam Policy policy,
+      @RequestParam(defaultValue = "96") int hours,
+      @RequestParam(defaultValue = "LEGACY") Planner.Mode planner) {
     if (hours < 1 || hours > 4096) throw new IllegalArgumentException();
-    engine = new Engine(source, policy, 480 * hours);
+    engine = new Engine(source, policy, 480 * hours, planner);
   }
 
   @PostMapping("/cache/reset")

@@ -22,11 +22,18 @@ class ReplayTest {
       for (int seed : new int[] {123, 456})
         for (var w : Workload.values()) {
           var c = new Config(w, sim ? 5000 : 100, 48, w == Workload.OVERLAP ? 4 : 1, seed, sim);
-          var policies = new ArrayList<>(List.of(Engine.Policy.values()));
+          var policies =
+              new ArrayList<>(
+                  List.of(
+                      Engine.Policy.NONE,
+                      Engine.Policy.EXACT,
+                      Engine.Policy.LRU,
+                      Engine.Policy.COST,
+                      Engine.Policy.AI));
           if (seed == 456) Collections.reverse(policies);
           all.addAll(Bench.run(Source.postgres(db), c, policies));
         }
-      var out = Path.of("../benchmarks/results/" + (sim ? "simulation" : "postgres") + ".json");
+      var out = Path.of("target/replay/" + (sim ? "simulation" : "postgres") + ".json");
       Files.createDirectories(out.getParent());
       new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(out.toFile(), all);
       Assertions.assertEquals(0, all.stream().mapToInt(Result::mismatches).sum());

@@ -11,7 +11,11 @@ public final class Engine {
     EXACT,
     LRU,
     COST,
-    AI
+    AI,
+    NEIGHBOR,
+    AI_NEIGHBOR,
+    AI_ADMIT,
+    AI_EVICT
   }
 
   public record Span(int from, int to) {}
@@ -103,6 +107,7 @@ public final class Engine {
     this.source = source;
     this.policy = Objects.requireNonNull(policy);
     store = new Store(bytes);
+    if (policy == Policy.NEIGHBOR || policy == Policy.AI_NEIGHBOR) store.bonus = 1;
     this.clock = clock;
     this.ttl = ttl;
   }
@@ -194,7 +199,10 @@ public final class Engine {
 
   Entry score(
       Key key, int offset, int length, List<Bucket> rows, long born, int hits, double cost) {
-    if (policy == Policy.AI) {
+    if (policy == Policy.AI
+        || policy == Policy.AI_NEIGHBOR
+        || policy == Policy.AI_ADMIT
+        || policy == Policy.AI_EVICT) {
       long start = System.nanoTime();
       var a = history.remove(key);
       int prior = a == null ? 0 : a.prior();
@@ -271,11 +279,7 @@ public final class Engine {
           // Stable estimate of aggregation work, independent of noisy wall times.
           double cost = 10 + part.stream().mapToLong(Bucket::count).sum();
           var key = new Key(id, first + i, stride);
-          store.put(
-              key,
-              score(key, i, n, part, now, 0, cost),
-              policy == Policy.COST || policy == Policy.AI,
-              tick);
+          store.put(key, score(key, i, n, part, now, 0, cost), policy, tick);
         }
       }
       mergeNs += System.nanoTime() - merge;
