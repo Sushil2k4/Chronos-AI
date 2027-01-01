@@ -23,7 +23,9 @@ public final class Engine {
       List<Bucket> rows,
       List<String> states,
       List<Span> fetched,
-      Trace metrics) {}
+      Trace metrics,
+      Planner.Plan plan,
+      long planningNs) {}
 
   public record Trace(
       int requested,
@@ -65,6 +67,12 @@ public final class Engine {
       long inferenceNs) {}
 
   final Source source;
+  final Planner.Mode mode;
+
+  public Engine(Source source, Policy policy, int bytes, Planner.Mode mode) {
+    this(source, policy, bytes, System::nanoTime, 300_000_000_000L, mode);
+  }
+
   final Policy policy;
   final Store store;
   final LongSupplier clock;
@@ -87,6 +95,11 @@ public final class Engine {
   }
 
   Engine(Source source, Policy policy, int bytes, LongSupplier clock, long ttl) {
+    this(source, policy, bytes, clock, ttl, Planner.Mode.LEGACY);
+  }
+
+  Engine(Source source, Policy policy, int bytes, LongSupplier clock, long ttl, Planner.Mode mode) {
+    this.mode = Objects.requireNonNull(mode);
     this.source = source;
     this.policy = Objects.requireNonNull(policy);
     store = new Store(bytes);
@@ -236,10 +249,11 @@ public final class Engine {
         store.items.put(key, score(key, i, n, e.rows(), e.born(), e.hits() + 1, e.cost()));
       }
     var raw = List.copyOf(gaps(rows, first));
-    List<Span> spans =
-        raw.size() > 4 ? List.of(new Span(raw.getFirst().from, raw.getLast().to)) : raw;
-    long lookup = System.nanoTime() - begin;
-    lookupNs += System.nanoTime() - begin;
+    long planning = System.nanoTime(), lookup = planning - begin;
+    var plan = Planner.plan(raw, first, first + n, mode, Planner.LOCAL);
+    List<Span> spans = plan.reads();
+    long planningNs = System.nanoTime() - planning;
+    lookupNs += lookup;
     for (var span : spans) {
       long start = System.nanoTime();
       var data = source.fetch(q, span.from, span.to);
@@ -286,7 +300,9 @@ public final class Engine {
                 lookup,
                 mergeNs - oldMerge,
                 inferenceNs - oldInference,
-                begin));
+                begin),
+            plan,
+            planningNs);
     totalNs += System.nanoTime() - begin;
     return answer;
   }
