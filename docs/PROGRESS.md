@@ -15,3 +15,4 @@ Phase 5 on main. Packaged browser test passed against port 8090. README and MIT 
 Phase II A on main after f33b3e7. Archived release replay passed all eight tests, no mismatches. See benchmarks/v0.1.0/manifest.md. Next instrument raw gaps before planning.
 Phase II B instrumentation pushed ec1d501. ProfileTest, TraceTest and EngineTest passed. 64 of 70 calls attributable to follow-up gap reads. See docs/FRAGMENTATION_ANALYSIS.md. Next compare planner alternatives.
 Phase II B on main. Planner b520651 passed 1000 exhaustive comparisons and 1800 randomized queries. PostgreSQL planner study matched 12000 responses. DP tied COVER. Next compare neighborhood retention under identical planning.
+Phase II C main after 5cf13cd. Frozen weight 1. PostgreSQL retention controls passed with 16800 matches. See benchmarks/v0.2/manifest.md. Next bounded concurrent readers and shared misses.
