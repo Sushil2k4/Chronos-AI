@@ -157,6 +157,8 @@ function App() {
     [op, operation] = useState("SUM"),
     [region, filter] = useState("All"),
     [unit, setUnit] = useState("");
+  const [seed, setSeed] = useState(123),
+    [strategy, setStrategy] = useState("DP");
   const [workloads, options] = useState<string[]>([]),
     [work, choose] = useState("ROLLING"),
     [sim, mode] = useState("PostgreSQL"),
@@ -265,7 +267,7 @@ function App() {
         <section className="metrics">
           {[
             ["Policy", s?.policy],
-            ["Requests", s?.requests],
+            ["Leader requests", s?.requests],
             ["Full hits", s && pct(s.full, s.requests)],
             ["Partial hits", s && pct(s.partial, s.requests)],
             ["SQL calls", s?.calls],
@@ -620,6 +622,29 @@ function App() {
                   change={(v) => capacity(+v)}
                 />
                 <Select
+                  label="Planner"
+                  options={modes}
+                  value={strategy}
+                  change={setStrategy}
+                />
+                <label>
+                  Seed
+                  <input
+                    type="number"
+                    min="0"
+                    max="2147483647"
+                    value={seed}
+                    onChange={(e) =>
+                      setSeed(
+                        Math.min(
+                          2147483647,
+                          Math.max(0, Math.floor(+e.target.value)),
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <Select
                   label="Workers"
                   options={["1", "2", "4"]}
                   value={String(workers)}
@@ -638,7 +663,8 @@ function App() {
                             requests,
                             hours,
                             workers,
-                            seed: 123,
+                            seed,
+                            planner: strategy,
                             simulation: sim === "Simulation",
                           },
                         ),

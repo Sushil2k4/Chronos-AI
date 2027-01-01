@@ -20,7 +20,22 @@ public class Bench {
   }
 
   public record Config(
-      Workload workload, int requests, int hours, int workers, int seed, boolean simulation) {}
+      Workload workload,
+      int requests,
+      int hours,
+      int workers,
+      int seed,
+      boolean simulation,
+      Planner.Mode planner) {
+    public Config {
+      if (planner == null) planner = Planner.Mode.LEGACY;
+    }
+
+    public Config(
+        Workload workload, int requests, int hours, int workers, int seed, boolean simulation) {
+      this(workload, requests, hours, workers, seed, simulation, Planner.Mode.LEGACY);
+    }
+  }
 
   public record Result(
       Config config,
@@ -99,9 +114,9 @@ public class Bench {
     for (int i = 0; i < n; i++) queries.add(next(c.workload, i, n, random));
     var results = new ArrayList<Result>();
     for (var policy : policies) {
-      var warm = new Engine(src, policy, c.hours * 480);
+      var warm = new Engine(src, policy, c.hours * 480, c.planner);
       for (var q : queries.subList(0, Math.min(n, 10))) warm.query(q);
-      var e = new Engine(src, policy, c.hours * 480);
+      var e = new Engine(src, policy, c.hours * 480, c.planner);
       long[] times = new long[n];
       var bad = new java.util.concurrent.atomic.AtomicInteger();
       var cursor = new java.util.concurrent.atomic.AtomicInteger();
