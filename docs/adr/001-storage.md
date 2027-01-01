@@ -1,0 +1,2 @@
+# Single process and one immutable hour per bucket
+Accepted for the local release. Index by full structural identity and UTC hour. Restrict the API to aligned boundaries to avoid ambiguous fragments. Serialize operations per engine through JDBC completion including managed writes. This trades parallel throughput for simple single-flight reuse, consistent reconstruction and safe invalidation. Independent benchmark engines require a stable snapshot. Keep learned policy state separate from aggregate data.

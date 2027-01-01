@@ -1,0 +1,3 @@
+# CHRONOS AI
+Keep PostgreSQL authoritative. Only support aligned UTC hours and validated dimensions. Never let predictions affect data, identity, invalidation or access. Preserve bounded storage, telemetry and deterministic fallback. Use Java 21 records and parameterized JDBC, Python for offline training and strict TypeScript. Keep all workflows free and local.
+Run docker compose up -d --wait db then mvn -f backend/pom.xml verify with PG_TEST=true. Run python -m unittest discover ml and npm ci followed by npm test and npm run build in frontend. Record seeds and negative results. Update docs/PROGRESS.md at phase boundaries. Inspect status and staged diffs, make atomic Conventional Commits on main and verify pushes. Never rewrite history or commit credentials.
