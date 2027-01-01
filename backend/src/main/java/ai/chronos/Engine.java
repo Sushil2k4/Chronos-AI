@@ -29,7 +29,13 @@ public final class Engine {
       List<Span> fetched,
       Trace metrics,
       Planner.Plan plan,
-      long planningNs) {}
+      long planningNs,
+      boolean shared) {
+    Answer asFollower() {
+      return new Answer(
+          identity, hash, first, rows, states, fetched, metrics, plan, planningNs, true);
+    }
+  }
 
   public record Trace(
       int requested,
@@ -69,6 +75,12 @@ public final class Engine {
       long predictions,
       long fallback,
       long inferenceNs) {}
+
+  final Coordinator coordinator = new Coordinator();
+
+  public Coordinator.Load load() {
+    return coordinator.snapshot();
+  }
 
   final Source source;
   final Planner.Mode mode;
@@ -136,7 +148,11 @@ public final class Engine {
         inferenceNs);
   }
 
-  public synchronized void mutate(Runnable write) {
+  public void mutate(Runnable write) {
+    coordinator.mutate(() -> invalidate(write));
+  }
+
+  private synchronized void invalidate(Runnable write) {
     try {
       write.run();
     } finally {
@@ -231,62 +247,75 @@ public final class Engine {
         cost);
   }
 
-  public synchronized Answer query(Query q) {
-    long oldDb = dbNs, oldMerge = mergeNs, oldInference = inferenceNs;
+  public Answer query(Query q) {
+    return coordinator.run(q, policy != Policy.NONE, () -> execute(q));
+  }
+
+  private Answer execute(Query q) {
+    long dbTime = 0, mergeTime = 0, inferTime = 0;
     long begin = System.nanoTime(), now = clock.getAsLong();
     int n = q.length(), first = q.first(), stride = policy == Policy.EXACT ? n : 1;
     String id = q.identity();
-    tick++;
-    requested += n;
+
     var rows = new ArrayList<Bucket>(Collections.nCopies(n, null));
     var states = new ArrayList<>(Collections.nCopies(n, "miss"));
     int hits = 0;
-    if (policy != Policy.NONE)
-      for (int i = 0; i < n; i += stride) {
-        var key = new Key(id, first + i, stride);
-        var e = store.items.get(key);
-        if (e == null) continue;
-        if (now - e.born() >= ttl) {
-          store.remove(key);
-          Collections.fill(states.subList(i, i + stride), "expired");
-          continue;
+    synchronized (this) {
+      tick++;
+      requested += n;
+      long before = inferenceNs;
+      if (policy != Policy.NONE)
+        for (int i = 0; i < n; i += stride) {
+          var key = new Key(id, first + i, stride);
+          var e = store.items.get(key);
+          if (e == null) continue;
+          if (now - e.born() >= ttl) {
+            store.remove(key);
+            Collections.fill(states.subList(i, i + stride), "expired");
+            continue;
+          }
+          Collections.copy(rows.subList(i, i + stride), e.rows());
+          Collections.fill(states.subList(i, i + stride), "hit");
+          hits += stride;
+          store.items.put(key, score(key, i, n, e.rows(), e.born(), e.hits() + 1, e.cost()));
         }
-        Collections.copy(rows.subList(i, i + stride), e.rows());
-        Collections.fill(states.subList(i, i + stride), "hit");
-        hits += stride;
-        store.items.put(key, score(key, i, n, e.rows(), e.born(), e.hits() + 1, e.cost()));
-      }
+      inferTime += inferenceNs - before;
+    }
     var raw = List.copyOf(gaps(rows, first));
     long planning = System.nanoTime(), lookup = planning - begin;
     var plan = Planner.plan(raw, first, first + n, mode, Planner.LOCAL);
     List<Span> spans = plan.reads();
     long planningNs = System.nanoTime() - planning;
-    lookupNs += lookup;
+
     for (var span : spans) {
       long start = System.nanoTime();
       var data = source.fetch(q, span.from, span.to);
-      dbNs += System.nanoTime() - start;
-      calls++;
-      retrieved += data.size();
-      long merge = System.nanoTime();
-      if (data.size() != span.to - span.from) throw new IllegalStateException();
-      for (int j = 0; j < data.size(); j += stride) {
-        int i = span.from - first + j;
-        if (rows.get(i) != null) continue;
-        var part = List.copyOf(data.subList(j, j + stride));
-        Collections.copy(rows.subList(i, i + stride), part);
-        if (policy != Policy.NONE) {
-          // Stable estimate of aggregation work, independent of noisy wall times.
-          double cost = 10 + part.stream().mapToLong(Bucket::count).sum();
-          var key = new Key(id, first + i, stride);
-          store.put(key, score(key, i, n, part, now, 0, cost), policy, tick);
+      long elapsed = System.nanoTime() - start;
+      dbTime += elapsed;
+      synchronized (this) {
+        calls++;
+        retrieved += data.size();
+        dbNs += elapsed;
+        long before = inferenceNs;
+        long merge = System.nanoTime();
+        if (data.size() != span.to - span.from) throw new IllegalStateException();
+        for (int j = 0; j < data.size(); j += stride) {
+          int i = span.from - first + j;
+          if (rows.get(i) != null) continue;
+          var part = List.copyOf(data.subList(j, j + stride));
+          Collections.copy(rows.subList(i, i + stride), part);
+          if (policy != Policy.NONE) {
+            // Stable estimate of aggregation work, independent of noisy wall times.
+            double cost = 10 + part.stream().mapToLong(Bucket::count).sum();
+            var key = new Key(id, first + i, stride);
+            store.put(key, score(key, i, n, part, now, 0, cost), policy, tick);
+          }
         }
+        mergeTime += System.nanoTime() - merge;
+        inferTime += inferenceNs - before;
       }
-      mergeNs += System.nanoTime() - merge;
     }
-    if (hits == n) full++;
-    else if (hits > 0) partial++;
-    reused += hits;
+
     var answer =
         new Answer(
             id,
@@ -295,19 +324,18 @@ public final class Engine {
             List.copyOf(rows),
             List.copyOf(states),
             List.copyOf(spans),
-            trace(
-                n,
-                hits,
-                raw,
-                spans,
-                dbNs - oldDb,
-                lookup,
-                mergeNs - oldMerge,
-                inferenceNs - oldInference,
-                begin),
+            trace(n, hits, raw, spans, dbTime, lookup, mergeTime, inferTime, begin),
             plan,
-            planningNs);
-    totalNs += System.nanoTime() - begin;
+            planningNs,
+            false);
+    synchronized (this) {
+      if (hits == n) full++;
+      else if (hits > 0) partial++;
+      reused += hits;
+      lookupNs += lookup;
+      mergeNs += mergeTime;
+      totalNs += System.nanoTime() - begin;
+    }
     return answer;
   }
 }
