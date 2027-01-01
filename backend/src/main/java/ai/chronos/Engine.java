@@ -283,7 +283,13 @@ public final class Engine {
     }
     var raw = List.copyOf(gaps(rows, first));
     long planning = System.nanoTime(), lookup = planning - begin;
-    var plan = Planner.plan(raw, first, first + n, mode, Planner.LOCAL);
+    var plan =
+        Planner.plan(
+            raw,
+            first,
+            first + n,
+            mode,
+            mode == Planner.Mode.LEARNED ? CostModel.estimate(q) : Planner.LOCAL);
     List<Span> spans = plan.reads();
     long planningNs = System.nanoTime() - planning;
 

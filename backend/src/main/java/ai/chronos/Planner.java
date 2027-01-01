@@ -11,7 +11,8 @@ public final class Planner {
     NEAR,
     COVER,
     FULL,
-    DP
+    DP,
+    LEARNED
   }
 
   public record Cost(double startup, double hour) {
@@ -94,6 +95,7 @@ public final class Planner {
     candidates.put(Mode.COVER, cover);
     candidates.put(Mode.FULL, List.of(new Span(from, to)));
     candidates.put(Mode.DP, optimal(gaps, cost));
+    if (mode == Mode.LEARNED) candidates.put(mode, candidates.get(Mode.DP));
     var estimates = new EnumMap<Mode, Double>(Mode.class);
     candidates.forEach((m, reads) -> estimates.put(m, total(reads, cost)));
     return new Plan(
