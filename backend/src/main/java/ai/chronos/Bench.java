@@ -29,7 +29,8 @@ public class Bench {
       double p95Ms,
       double p99Ms,
       double perSecond,
-      int mismatches) {}
+      int mismatches,
+      Coordinator.Load load) {}
 
   static Query next(Workload w, int i, int n, Random r) {
     int len = 12;
@@ -132,7 +133,8 @@ public class Bench {
               percentile(times, .95),
               percentile(times, .99),
               rate,
-              bad.get()));
+              bad.get(),
+              e.load()));
     }
     return results;
   }
