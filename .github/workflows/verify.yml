@@ -4,10 +4,11 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       PG_TEST: 'true'
+      CHROME: chrome
       APP_URL: http://127.0.0.1:8090
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +33,7 @@ jobs:
       - run: |
           npm ci
           npm run build
-          npx playwright install --with-deps chromium
+          google-chrome --version
           curl --retry 12 --retry-delay 2 --retry-all-errors -fsS "$APP_URL/api/health"
           npm test
         working-directory: frontend
