@@ -1,0 +1,191 @@
+package ai.chronos;
+
+import ai.chronos.Source.Bucket;
+import ai.chronos.Store.*;
+import java.util.*;
+import java.util.function.LongSupplier;
+
+public final class Engine {
+  public enum Policy {
+    NONE,
+    EXACT,
+    LRU,
+    COST
+  }
+
+  public record Span(int from, int to) {}
+
+  public record Answer(
+      String identity,
+      String hash,
+      int first,
+      List<Bucket> rows,
+      List<String> states,
+      List<Span> fetched) {}
+
+  public record Stats(
+      Policy policy,
+      long requests,
+      long full,
+      long partial,
+      long requested,
+      long reused,
+      long retrieved,
+      long calls,
+      long dbNs,
+      long lookupNs,
+      long mergeNs,
+      long totalNs,
+      long evictions,
+      long rejected,
+      long used,
+      int capacity,
+      long generation) {}
+
+  final Source source;
+  final Policy policy;
+  final Store store;
+  final LongSupplier clock;
+  final long ttl;
+  long tick,
+      full,
+      partial,
+      requested,
+      reused,
+      retrieved,
+      calls,
+      dbNs,
+      lookupNs,
+      mergeNs,
+      totalNs,
+      generation;
+
+  public Engine(Source source, Policy policy, int bytes) {
+    this(source, policy, bytes, System::nanoTime, 300_000_000_000L);
+  }
+
+  Engine(Source source, Policy policy, int bytes, LongSupplier clock, long ttl) {
+    this.source = source;
+    this.policy = Objects.requireNonNull(policy);
+    store = new Store(bytes);
+    this.clock = clock;
+    this.ttl = ttl;
+  }
+
+  public synchronized Stats stats() {
+    return new Stats(
+        policy,
+        tick,
+        full,
+        partial,
+        requested,
+        reused,
+        retrieved,
+        calls,
+        dbNs,
+        lookupNs,
+        mergeNs,
+        totalNs,
+        store.evictions,
+        store.rejected,
+        store.used,
+        store.capacity,
+        generation);
+  }
+
+  public synchronized void mutate(Runnable write) {
+    try {
+      write.run();
+    } finally {
+      store.clear();
+      generation++;
+    }
+  }
+
+  static List<Span> gaps(List<Bucket> rows, int first) {
+    var spans = new ArrayList<Span>();
+    for (int i = 0; i < rows.size(); ) {
+      if (rows.get(i) != null) {
+        i++;
+        continue;
+      }
+      int begin = i++;
+      while (i < rows.size() && rows.get(i) == null) i++;
+      spans.add(new Span(first + begin, first + i));
+    }
+    // Bound round trips for fragmented ranges.
+    if (spans.size() > 4) return List.of(new Span(spans.getFirst().from, spans.getLast().to));
+    return spans;
+  }
+
+  Entry score(List<Bucket> rows, long born, int hits, double cost) {
+    return new Entry(
+        rows,
+        born,
+        tick,
+        hits,
+        null,
+        (1 + Math.log1p(hits)) * cost / (384 + 96 * rows.size()),
+        cost);
+  }
+
+  public synchronized Answer query(Query q) {
+    long begin = System.nanoTime(), now = clock.getAsLong();
+    int n = q.length(), first = q.first(), stride = policy == Policy.EXACT ? n : 1;
+    String id = q.identity();
+    tick++;
+    requested += n;
+    var rows = new ArrayList<Bucket>(Collections.nCopies(n, null));
+    var states = new ArrayList<>(Collections.nCopies(n, "miss"));
+    int hits = 0;
+    if (policy != Policy.NONE)
+      for (int i = 0; i < n; i += stride) {
+        var key = new Key(id, first + i, stride);
+        var e = store.items.get(key);
+        if (e == null) continue;
+        if (now - e.born() >= ttl) {
+          store.remove(key);
+          Collections.fill(states.subList(i, i + stride), "expired");
+          continue;
+        }
+        Collections.copy(rows.subList(i, i + stride), e.rows());
+        Collections.fill(states.subList(i, i + stride), "hit");
+        hits += stride;
+        store.items.put(key, score(e.rows(), e.born(), e.hits() + 1, e.cost()));
+      }
+    List<Span> spans = gaps(rows, first);
+    lookupNs += System.nanoTime() - begin;
+    for (var span : spans) {
+      long start = System.nanoTime();
+      var data = source.fetch(q, span.from, span.to);
+      dbNs += System.nanoTime() - start;
+      calls++;
+      retrieved += data.size();
+      long merge = System.nanoTime();
+      if (data.size() != span.to - span.from) throw new IllegalStateException();
+      for (int j = 0; j < data.size(); j += stride) {
+        int i = span.from - first + j;
+        if (rows.get(i) != null) continue;
+        var part = List.copyOf(data.subList(j, j + stride));
+        Collections.copy(rows.subList(i, i + stride), part);
+        if (policy != Policy.NONE) {
+          // Stable estimate of aggregation work, independent of noisy wall times.
+          double cost = 10 + part.stream().mapToLong(Bucket::count).sum();
+          store.put(
+              new Key(id, first + i, stride),
+              score(part, now, 0, cost),
+              policy == Policy.COST,
+              tick);
+        }
+      }
+      mergeNs += System.nanoTime() - merge;
+    }
+    if (hits == n) full++;
+    else if (hits > 0) partial++;
+    reused += hits;
+    var answer =
+        new Answer(id, q.hash(), first, List.copyOf(rows), List.copyOf(states), List.copyOf(spans));
+    totalNs += System.nanoTime() - begin;
+    return answer;
+  }
+}
