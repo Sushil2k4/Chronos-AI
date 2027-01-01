@@ -15,7 +15,8 @@ public final class Engine {
     NEIGHBOR,
     AI_NEIGHBOR,
     AI_ADMIT,
-    AI_EVICT
+    AI_EVICT,
+    FOREST
   }
 
   public record Span(int from, int to) {}
@@ -218,7 +219,8 @@ public final class Engine {
     if (policy == Policy.AI
         || policy == Policy.AI_NEIGHBOR
         || policy == Policy.AI_ADMIT
-        || policy == Policy.AI_EVICT) {
+        || policy == Policy.AI_EVICT
+        || policy == Policy.FOREST) {
       long start = System.nanoTime();
       var a = history.remove(key);
       int prior = a == null ? 0 : a.prior();
@@ -226,10 +228,21 @@ public final class Engine {
       history.putLast(key, new Access(tick, Math.min(Integer.MAX_VALUE - 1, prior + 1)));
       if (history.size() > 8192) history.pollFirstEntry();
       double p =
-          model == null
-              ? Double.NaN
-              : model.predict(
-                  Math.log1p(gap), Math.log1p(prior), Math.log1p(length), (double) offset / length);
+          policy == Policy.FOREST
+              ? (Forest.LIVE == null
+                  ? Double.NaN
+                  : Forest.LIVE.predict(
+                      Math.log1p(gap),
+                      Math.log1p(prior),
+                      Math.log1p(length),
+                      (double) offset / length))
+              : model == null
+                  ? Double.NaN
+                  : model.predict(
+                      Math.log1p(gap),
+                      Math.log1p(prior),
+                      Math.log1p(length),
+                      (double) offset / length);
       inferenceNs += System.nanoTime() - start;
       if (Double.isFinite(p)) {
         predictions++;

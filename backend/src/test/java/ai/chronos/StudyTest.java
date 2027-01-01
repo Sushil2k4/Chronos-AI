@@ -27,18 +27,23 @@ class StudyTest {
             ? List.of(Mode.INDIVIDUAL, Mode.NEAR, Mode.LEGACY, Mode.COVER, Mode.DP)
             : List.of(Mode.DP);
     var policies =
-        planner
-            ? List.of(Policy.LRU, Policy.AI)
-            : List.of(
-                Policy.LRU,
-                Policy.COST,
-                Policy.AI,
-                Policy.NEIGHBOR,
-                Policy.AI_NEIGHBOR,
-                Policy.AI_ADMIT,
-                Policy.AI_EVICT);
+        study.equals("forest")
+            ? List.of(Policy.LRU, Policy.AI, Policy.FOREST)
+            : planner
+                ? List.of(Policy.LRU, Policy.AI)
+                : List.of(
+                    Policy.LRU,
+                    Policy.COST,
+                    Policy.AI,
+                    Policy.NEIGHBOR,
+                    Policy.AI_NEIGHBOR,
+                    Policy.AI_ADMIT,
+                    Policy.AI_EVICT);
     int[] sizes = planner ? new int[] {48} : new int[] {24, 96};
-    int[] seeds = planner ? new int[] {31, 72} : new int[] {318, 417};
+    int[] seeds =
+        study.equals("forest")
+            ? new int[] {611, 612}
+            : planner ? new int[] {31, 72} : new int[] {318, 417};
     var output = Path.of("target/" + study + ".ndjson");
     Source src = Source.postgres(db);
     var mapper = new ObjectMapper();
