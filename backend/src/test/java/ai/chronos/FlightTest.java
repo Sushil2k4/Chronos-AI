@@ -91,4 +91,67 @@ class FlightTest {
       assertEquals(1, e.load().overloaded());
     }
   }
+
+  @Test
+  void cancelledWaiterCannotPoisonLeader() throws Exception {
+    var start = new CountDownLatch(1);
+    var finish = new CountDownLatch(1);
+    var stopped = new CountDownLatch(1);
+    var leaderCalls = new AtomicInteger();
+    var e =
+        new Engine(
+            (query, a, b) -> {
+              leaderCalls.incrementAndGet();
+              start.countDown();
+              await(finish);
+              return Bench.synthetic.fetch(query, a, b);
+            },
+            Engine.Policy.LRU,
+            4800);
+    try (var pool = Executors.newFixedThreadPool(3)) {
+      var owner = pool.submit(() -> e.query(q(0, 4)));
+      await(start);
+      var waiter =
+          pool.submit(
+              () -> {
+                try {
+                  e.query(q(0, 4));
+                } catch (CancellationException cancelled) {
+                  if (Thread.currentThread().isInterrupted()) stopped.countDown();
+                }
+              });
+      try {
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (e.load().shared() == 0 && System.nanoTime() < until) Thread.sleep(1);
+        assertEquals(1, e.load().shared());
+        assertTrue(waiter.cancel(true));
+        await(stopped);
+        assertEquals(1, e.load().flights());
+        assertFalse(owner.isDone());
+      } finally {
+        finish.countDown();
+      }
+      assertEquals(4, owner.get().rows().size());
+      assertTrue(e.query(q(0, 4)).fetched().isEmpty());
+      assertEquals(0, e.load().active());
+      assertEquals(0, e.load().flights());
+      assertEquals(1, leaderCalls.get());
+    }
+  }
+
+  @Test
+  void writeFailureAlsoClearsGeneration() {
+    var e = new Engine(Bench.synthetic, Engine.Policy.LRU, 4800);
+    e.query(q(2, 2));
+    assertThrows(
+        IllegalStateException.class,
+        () ->
+            e.mutate(
+                () -> {
+                  throw new IllegalStateException();
+                }));
+    assertEquals(1, e.stats().generation());
+    assertEquals(0, e.stats().used());
+    assertEquals(1, e.query(q(2, 2)).fetched().size());
+  }
 }
