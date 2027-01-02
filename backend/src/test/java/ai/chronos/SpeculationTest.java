@@ -16,6 +16,21 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 class SpeculationTest {
+  @Test
+  @Timeout(15)
+  void cancelledSpeculationCannotPinAdmission() throws Exception {
+    var engine = new Engine(Bench.synthetic, Engine.Policy.LRU, 480 * 48, Planner.Mode.COVER);
+    try (var worker = new Speculation(engine, () -> true, 100, 400)) {
+      for (int i = 0; i < 24; i++) worker.submit(predict(worker, 8 * i)).cancel(false);
+      boolean accepted = false;
+      for (int i = 24; i < 60 && !accepted; i++) {
+        Thread.sleep(2);
+        accepted = worker.submit(predict(worker, 8 * i)).get(2, TimeUnit.SECONDS).isPresent();
+      }
+      assertTrue(accepted);
+    }
+  }
+
   static Speculation.Proposal predict(Speculation s, int base) {
     Optional<Speculation.Proposal> p = Optional.empty();
     for (int i = 0; i < 8; i++) p = s.observe(q(base + i, 12));

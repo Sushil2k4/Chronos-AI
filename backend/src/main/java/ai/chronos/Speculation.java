@@ -83,15 +83,22 @@ public final class Speculation implements AutoCloseable {
   public synchronized CompletableFuture<Optional<Engine.Answer>> submit(Proposal p) {
     if (closed || !busy.compareAndSet(false, true))
       return CompletableFuture.completedFuture(Optional.empty());
-    return CompletableFuture.supplyAsync(
+    var result = new CompletableFuture<Optional<Engine.Answer>>();
+    executor.execute(
         () -> {
+          Optional<Engine.Answer> value = Optional.empty();
+          Throwable error = null;
           try {
-            return admit(p) ? Optional.of(engine.query(p.query())) : Optional.empty();
+            if (!result.isCancelled() && admit(p)) value = Optional.of(engine.query(p.query()));
+          } catch (RuntimeException | Error failure) {
+            error = failure;
           } finally {
             busy.set(false);
           }
-        },
-        executor);
+          if (error == null) result.complete(value);
+          else result.completeExceptionally(error);
+        });
+    return result;
   }
 
   public synchronized void close() {
