@@ -16,3 +16,19 @@ BRIDGE=true mvn -f backend/pom.xml test -Dtest=BridgeTest writes target/bridge.n
 Install ml/research.txt and run python ml/challengers.py with OMP_NUM_THREADS=2. Train on 2400 queries, seed 1701. Validation seed 1702 and two shifted test seeds 1703 and 1704 each have 1200 requests, with gradual then abrupt shifts in the test sets. Each split drops its final eight queries. Four original features are extended for selected models with past 8/32 request frequencies, adjacent recent demand and preceding four-query overlap. Future count is a regression target, never a probability. Results, training durations and batch inference times in benchmarks/v0.2/challengers.json. Listed sizes are serialized Python estimates. Simulation uses equal-size, equal-cost buckets, 16 oldest candidates, age decay and one covering read. It does not time a database. LightGBM, histogram boosting, extended logistic and future count remain offline. The forest validation F1 of .847 dropped to .585 and .569 under shift. The four-feature logistic achieved .755 and .767 on those shifts.
 
 FOREST uses 16 shallow trees, float32 inputs matching sklearn traversal, exact leaf averaging and version, edge and parity checks at load. Invalid models fall back to COST. STUDY=forest runs the real Java comparison with DP, seeds 611,612, other controls per benchmarks/v0.2/manifest.md. All 7200 matched. Calls at 24 and 96 hours respectively were 910 and 578 versus LRU 879 and 606 and deployed reuse-1 951 and 581. Capacity matters. The forest is opt-in.
+
+## Chronological local candidate, seed 841
+
+The manual cycle uses an isolated Python worker limited to one numerical thread and a 120-second timeout. Run one registry writer per workspace. Activate the pinned Python environment. Set DB_PASSWORD and start the local PostgreSQL fixture.
+
+```sh
+LIFECYCLE=collect mvn -f backend/pom.xml test -Dtest=DemandTest,LifecycleTest
+python ml/retrain.py
+LIFECYCLE=validate mvn -f backend/pom.xml test -Dtest=LifecycleTest
+python ml/lifecycle.py evaluate
+python -m unittest discover ml
+```
+
+DemandLog records only sequence, signature digest, start and length, with a maximum 16,384 records. This study retains 1,800 validated queries. The first 1,200 train the standard four-feature logistic model and 600 validate. History resets at the split, horizon eight, censored suffixes in each partition. The trigger is manual. The candidate stays separate in backend/target. The registry checks artifact identity, schema, finite coefficients, predictive loss and both capacity comparisons. Require non-worse Brier, at least 2% less modeled work at both sizes and per-prediction nanoseconds at most 1.25 times baseline. Reject missing results or wrong request counts. Atomic catalog replacement retains one previous champion for python ml/lifecycle.py rollback after a promotion. Only the offline catalog changes. No runtime hot reload, remote trust mechanism or service replacement. Use a trusted workspace. JVM warmup favors the second evaluation and the measurements need replication.
+
+Candidate Brier 0.12941 vs incumbent 0.16666 over 8,184 labeled examples. All 2,400 validation queries matched. Work fell 0.81% at 24 hours and 7.74% at 96. Rejected at the small capacity. Tests exercise rollback on controlled passing fixtures and reject incompatible, corrupted or degraded inputs. No live promotion occurred.

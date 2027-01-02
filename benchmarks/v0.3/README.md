@@ -34,3 +34,43 @@ SYNC releases waves at a barrier. STAGGER requests one ms between launches, unif
 At eight workers, additional controls disable exact sharing, perform individual one-hour requests, or hold contiguous unions for nominal 1 ms or a 0.1/1 ms recent-join heuristic. Bucket mode produced 467 synchronous calls. Fixed windows reduced synchronous calls to nine but averaged 20.05 ms p95. Adaptive windows had 16 calls at 22.52 ms. OS oversleep can dwarf nominal deadlines. The flight recording counted 12,490 thread parks and 25 collections over the JVM lifetime. Only 147 execution samples, no reliable CPU hotspot attribution. JFR startup text caused a Surefire channel warning. All trials completed.
 
 Requested spacing is not achieved spacing. Windows timer jitter reached 14.63 ms mean queue95 in the staggered exact arm. A separate 20 ms sensitivity run (spaced.ndjson) verified 256 more requests. Cold exact and edge each made 64 calls, 1024 versus 1009 hours. Half primed measured 96 versus 97 hours. Longer gaps removed almost all opportunities. Two trials per condition cannot establish significance. Use edge only for research on concurrent, partially redundant cold misses. No service promotion.
+
+## Policy and inference
+
+Use the same Maven environment as above. Run CONTROL=true mvn -f backend/pom.xml test -Dtest=ControllerTest and python benchmarks/controller.py backend/target/control.ndjson. The artifact control.ndjson records 1,920 blocks of 64 queries. The historical v0.2 shadow trials 6111/6112 suggested exact retention for dashboards, Zipf and scans, LRU on bursts and rolling reads, and AI_NEIGHBOR on some capacity-constrained overlaps. These motivated heuristic bins, without a fitted threshold search. Seeds 821/822 shuffle ten families of six blocks each. The controller sees features of completed blocks only, never workload names. A 64-decision ring and four context bins bound selector state.
+
+The rule requires two consecutive recommendations and waits two blocks after switching. Fallback overrides cooldown on high inference overhead or abrupt high loss. Bandit mode explores one random arm at eligible multiples of eight through block 128. It updates only the observed arm in the preceding context, with two samples and a 0.04 margin for alternatives. Loss divides estimated database work plus measured inference by the nominal charge for 64 independent 12-hour calls. Startup and hourly costs come from Planner.LOCAL. These costs are a proxy. All 122,880 synthetic requests must match, without dropping work. No per-arm warm shadow cache. Selection overhead includes session reconstruction but excludes correctness checks.
+
+At 24 hours rule control made 5,041 calls vs 5,560 LRU and 4,845 EXACT. At 96 it made 3,368 vs 3,469 LRU and 3,268 FOREST. The bandit made 5,640 and 3,502. No adaptive default. The initial policy is LRU. Rule and bandit record decision events including terminal decisions, so the final proposed switch may have no follow-up demand.
+
+For actual training and validation see ../../docs/MODEL_CARD.md. Candidate metadata and JDBC measurements are in candidate.json and validation.json. Keep the rejected candidate out of the service.
+
+## Prefetch
+
+PREFETCH=true BUDGET=true mvn -f backend/pom.xml test -Dtest=PrefetchTest,SpeculationTest,BudgetTest. Original traces landed at 240 vs 64 calls including speculative reads for rolling, 239 vs 298 for random fixed. New budget.ndjson has 36 trials, seeds 861/862, 96 queries each, nine families, one 48-hour LRU and COVER. A confidence score is the top positive stride frequency across up to 16 observations. Require five strides, at least 80% support and every fourth demand. Propose four adjacent hours. Reserve at most 20 one-call jobs and 80 hours. No waiting queue. Reject stale proposals, changed generations and busy pools before dispatch. Once submitted to JDBC, ordinary engine leases and driver timeouts apply. There is no preemption of already-running SQL.
+
+All 3,456 demands matched. ROLL used 72 vs 192 calls at identical retrieved hours, including 40 speculative calls. VARIABLE issued 72 new hours of which 40 were wasted. RANDOM issued none. Evictions during speculation count displaced entries without proving that their absence harmed later demands. Timing includes the first per-signature reference in wall time, outside demand p95. Idle slots were enforced by awaiting the future. No interference or production latency claim.
+
+## Local cluster
+
+Build with mvn -f backend/pom.xml verify. If the base image is missing, docker build -t chronos-ai-app:latest . from root provides the JRE. Docker Compose reads the existing local .env. Use a dedicated chronos-research project with no prior instances. Do not send other clients to these ports.
+
+```sh
+docker compose -f compose.research.yaml up -d --wait
+python benchmarks/cluster.py
+python benchmarks/cluster.py --faults
+python -m unittest discover benchmarks -p test_cluster.py
+docker compose -f compose.research.yaml down
+```
+
+The wrapper mounts the verified JAR into four local JVMs. A NONE oracle plus 1/2/3 owners, no exposed database, only 127.0.0.1 ports 18090-18093. The failure command stops and restarts only disposable n1 and writes only fixture id 1 (original 4829). Run after the main study. Outputs in backend/target. The recorded trial used the pre-version-bump 0.2.0-named JAR with Phase II changes.
+
+One serial coordinator, seeds 871/872 reverse treatment order. Each 60-query trace uses 12-hour reads with starts in [0,71] and skew to unfiltered demand. Signature and day keys use rendezvous hashing. Consecutive same-owner fragments merge, more than eight fragments fall back. Reported bytes measure response bodies only. Counts are acknowledged work and exclude reference traffic. Fault metrics include verification and rollback. Each request has a socket timeout. Tests cover stale versions, membership contraction, unavailable fallback and ambiguous writes. Real multi-container trials cover stop, restart, write while fenced, fresh rejoin and duplicate reset. They do not establish concurrent distributed consistency, a throughput gain or reliable recovery quantiles.
+
+## SQL-only scale sensitivity
+
+Run python benchmarks/large.py with Docker and the cached postgres:17.7-alpine image. Allow several GB disk space. The disposable network-disabled containers run sequentially with 384 MiB RAM, one CPU and a 180-second statement limit. No host mounts. Input follows database/001.sql. Temporary tables and EXPLAIN ANALYZE compare primary-only, time-indexed and additional compound-index layouts with alternating dense and sparse validation. The two runs took about 23 and 52 seconds after startup. Repeated answers agreed. The timing order is confounded by page residency. These sql-*.json files measure aggregate SQL, without the Java cache.
+
+## Publishing
+
+python benchmarks/phase2.py creates the compact public snapshot from this folder. Test locally with CHROME=chrome node frontend/replay.mjs. The controller display shows seed 821. P95 values are never merged into a pooled quantile. A small number of repeated trials limits precision.
