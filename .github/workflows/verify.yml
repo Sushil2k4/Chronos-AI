@@ -28,10 +28,16 @@ jobs:
           node-version: '22'
       - run: echo "DB_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
       - run: docker compose up -d --wait db
-      - run: mvn -B -f backend/pom.xml verify
+      - run: mvn -B -f backend/pom.xml verify dependency:build-classpath -Dmdep.outputFile=target/deps.txt -Dmdep.includeScope=runtime
+      - run: java -cp "backend/target/sdk/*:$(cat backend/target/deps.txt)" examples/Embedded.java
       - run: |
           python -m pip install -r ml/requirements.txt
           python -m unittest discover ml
+          python -m unittest discover benchmarks -p test_cluster.py
+          python benchmarks/arrivals.py benchmarks/v0.3/arrivals.ndjson 8
+          python benchmarks/controller.py benchmarks/v0.3/control.ndjson
+          python benchmarks/phase2.py
+          git diff --exit-code docs/phase2.json
           python benchmarks/export.py
           git diff --exit-code docs/trials.json
           python benchmarks/study.py benchmarks/v0.2/planner.ndjson
