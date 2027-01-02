@@ -111,3 +111,17 @@ mvn -f backend/pom.xml spring-boot:run
 In another terminal with Node 22, run `cd frontend && npm ci && npm run build && npx playwright install chromium && npm test`. Playwright starts Vite against port 8080. Use `npm run dev` for interactive development. For the packaged app set APP_URL=http://127.0.0.1:8090 before npm test.
 
 For a standalone client run `python examples/query.py` against Docker. [Concurrent API semantics](docs/adr/003-concurrency.md) · [Planner assumptions](docs/adr/002-planning.md) · [Security](SECURITY.md). Research-only prefetch and adaptive experiments stay out of the live request path. [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+
+## Phase II evidence and embedded integration
+[Open the systems laboratory](https://sushil2k4.github.io/Chronos-AI/lab.html) ? [Reproduction package](benchmarks/v0.3/README.md) ? [Prior report](docs/v0.2/REPORT.pdf)
+
+Exact sharing and LRU remain the service defaults. The new study includes 328 PostgreSQL arrival trials, six fixed retention baselines, an unpromoted challenger, budgeted prefetch, isolated cache owners and SQL measurements through ten million rows. Inspect the negative results before choosing a policy.
+
+Build with Java 21 and Maven from the root. The independent [example](examples/Embedded.java) uses a custom report policy and local Source, without a server.
+
+```sh
+mvn -f backend/pom.xml verify dependency:build-classpath -Dmdep.outputFile=target/deps.txt
+java -cp "backend/target/sdk/chronos-0.3.0-engine.jar:$(cat backend/target/deps.txt)" examples/Embedded.java
+```
+
+On Windows use a semicolon between the JAR and dependency classpath and read the latter with Get-Content -Raw. After mvn install use ai.chronos:chronos:0.3.0 with classifier engine in a local Maven project. The current POM still includes Spring dependencies. The classifier omits HTTP controllers, application configuration and static assets.

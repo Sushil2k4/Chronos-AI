@@ -29,3 +29,6 @@ Reports sum counters, weight hit rates by requests or hours and average nearest-
 | LRU | 49.11 | 22.79 | 57.87 | 51684 | 581342 | 0.0209 | 0 |
 | COST | 36.94 | 40.39 | 55.22 | 81534 | 618782 | 0.0275 | 0 |
 | AI | 44.94 | 31.58 | 57.98 | 60515 | 583507 | 0.0319 | 318 |
+
+## Post-release studies
+[Phase II continuation](../benchmarks/v0.3/README.md) includes arrivals, policy switching, lifecycle comparisons, prefetch, multi-container and large SQL trials. [Interactive recorded results](https://sushil2k4.github.io/Chronos-AI/lab.html) and [archived prior report](v0.2/REPORT.pdf).
