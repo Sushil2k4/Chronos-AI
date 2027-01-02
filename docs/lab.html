@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><title>CHRONOS AI · Systems laboratory</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1019;color:#eef4ff;font:16px/1.6 system-ui}main{margin:auto;max-width:1120px;width:90%;padding:30px 0 80px}h1{font-size:clamp(30px,5vw,58px);letter-spacing:-.045em;line-height:1.1;margin:.8em 0 .4em}
+header,nav,.choices,.metric{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #273649;padding-bottom:20px}
+small,output,.metric,select,.tag{font:14px/1.6 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+em,a,.tag{color:#64e7c8;font-style:normal}a{text-underline-offset:4px}
+p,small{color:#aabbd3}p{max-width:80ch}button,select{background:#152132;color:inherit;border:1px solid #354863;border-radius:6px;padding:10px 14px;cursor:pointer;font-size:15px}button[aria-pressed=true]{background:#63e5c4;color:#06191d}
+nav{gap:8px;margin:30px 0 14px}section{border:1px solid #26384c;background:#101a29;padding:clamp(12px,3vw,32px);border-radius:12px}h2{margin:0 0 8px;letter-spacing:-.025em}select{display:block;max-width:100%;margin-top:6px}label{color:#bbcee4;font-size:14px}
+.metric{display:grid;grid-template-columns:145px minmax(0,1fr) 94px;margin:12px 0;gap:10px}.metric span:last-child{text-align:right}.track{height:14px;background:#1d2d44;border-radius:3px}.fill{height:100%;background:#8295ff;border-radius:3px}.metric:first-of-type .fill{background:#64e7c8}
+b{letter-spacing:.08em}input{width:100%;accent-color:#64e7c8}output{display:block;color:#64e7c8;font-size:17px;margin-top:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:20px 0}.card{background:#18263b;padding:16px;border-radius:6px}.card strong{display:block;font:22px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+footer{padding-top:30px}button:focus-visible,select:focus-visible{outline:3px solid #fff}
+@media(max-width:560px){.metric{grid-template-columns:92px minmax(0,1fr) 68px;font-size:12px}nav{gap:5px}button{padding:9px}label{max-width:100%}}
+</style></head>
+<body><main><header><b>CHRONOS <em>AI</em></b><span class="tag">PHASE II / RECORDED RUNS</span><a href="./">Original replay</a></header>
+<h1>Inside the query engine</h1><p>Inspect database work, replay policy decisions and trace a failed cache owner. All measurements come from local experiments on synthetic workloads. No live database connection.</p>
+<nav aria-label="Experiment"></nav><section id="experiment">Loading trial archive…</section>
+<footer><a href="./REPORT.pdf">Read the report</a> · <a href="https://github.com/Sushil2k4/Chronos-AI/tree/main/benchmarks/v0.3">Methods and raw measurements</a></footer>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id),panel=$('experiment'),nav=document.querySelector('nav')
+let data
+const opts=(id,label,values,selected)=>'<label>'+label+'<select id="'+id+'">'+values.map(v=>'<option '+(v==selected?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
+const cards=obj=>'<div class="cards">'+Object.entries(obj).map(([k,v])=>'<div class="card"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>'
+function bars(pairs){
+ const max=Math.max(1,...pairs.map(p=>p[1]))
+ return '<div>'+pairs.map(([k,v])=>'<div class="metric"><span>'+k+'</span><div class="track"><div class="fill" style="width:'+v*100/max+'%"></div></div><span>'+v+'</span></div>').join('')+'</div>'
+}
+function view(title,description,choices,paint){
+ panel.innerHTML='<h2>'+title+'</h2><p>'+description+'</p><div class="choices">'+choices+'</div><div id="result" aria-live="polite"></div>'
+ const refresh=()=>$('result').innerHTML=paint()
+ panel.oninput=refresh;refresh()
+}
+const pages={
+ Arrivals(){
+ const a=data.arrivals
+ view('When does sharing pay off?','Two seeds, 32 attempts per seed. Counts are totals. Latency is the mean of two trial percentiles in milliseconds. Check scheduling lateness before interpreting arrival patterns.',opts('case','Arrival / cache',[...new Set(a.map(r=>r.scenario))],'SYNC')+opts('workers','Workers',[1,2,4,8,16,32],8)+opts('measure','Measure',['calls','hours','p95','queue95','verified','rejected']),()=>{
+ const selected=a.filter(r=>r.scenario===$('case').value&&r.workers==+$('workers').value)
+ if(!selected.length)return '<p>Unmeasured combination. One worker is available for SYNC and WARM.</p>'
+ return bars(selected.map(r=>[r.mode,r[$('measure').value]]))+'<p>EXACT is the service default. EDGE shares intervals. FIXED and ADAPTIVE aggregate adjacent reads. BUCKET reads hours separately. At 32 workers rejections affect both work and latency.</p>'
+ })
+ },
+ Controller(){
+ view('Replay policy selection','Single-stream simulation, seed 821. Each decision uses the preceding 64 completed requests. Changes start with an empty cache.',opts('mode','Controller',['RULE','BANDIT'])+opts('cap','Capacity in hours',[24,96])+'<label>Block<input id="step" type="range" min="1" max="60" value="8"></label>',()=>{
+ const [,,block,from,to,why,overlap,repeats,partial,calls]=data.decisions.find(r=>r[0]==+$('cap').value&&r[1]===$('mode').value&&r[2]==+$('step').value)
+ return '<output>Block '+block+' / 60 · '+from+' → '+to+' · '+why+'</output>'+cards({'Modeled calls':calls,'Overlap':(overlap*100).toFixed(1)+'%','Repeated queries':(repeats*100).toFixed(1)+'%','Partial hits':(partial*100).toFixed(1)+'%'})+'<p>Neither controller beat the best fixed policy on modeled work. No automatic switching in the live service.</p>'
+ })},
+ Models(){
+ view('A better prediction can fail the gate','Candidate trained on 1,200 requests. Validation used the following 600 and an eight-query label horizon. Lower Brier score is better.',opts('cap','Capacity in hours',[24,96]),()=>{
+ const [a,b]=data.validation.filter(r=>r.capacity==+$('cap').value)
+ return cards({'Incumbent Brier':data.models[0].toFixed(4),'Candidate Brier':data.models[1].toFixed(4),'Work saved':(100*(1-b.work/a.work)).toFixed(2)+'%'})+bars([['Incumbent SQL',a.calls],['Candidate SQL',b.calls]])+'<output>Rejected · incumbent retained</output><p>Both capacities had to save at least 2% of estimated database work.</p>'
+ })},
+ Prefetch(){
+ view('Speculation under a budget','Two trials of 96 demands. The worker has at most 20 calls and 80 hours per trial. The experiment waits between demands.',opts('family','Trace',[...new Set(data.prefetch.map(r=>r.family))],'ROLL'),()=>{
+ const [a,b]=data.prefetch.filter(r=>r.family===$('family').value)
+ return bars([['Off · total SQL',a.calls],['On · total SQL',b.calls]])+cards({'Extra SQL subset':b.speculative,'Useful hours':b.useful,'Unused hours':b.wasted,'Total read hours':b.hours})
+ })},
+ Cluster(){
+ view('Follow the cache owners','Local containers, 60 serial reads per trial. Compare equal total capacity with a growing aggregate cache. Bars show routed fragment counts.',opts('mode','Ownership',['signature','time','hybrid'])+opts('nodes','Nodes',[1,2,3],3)+opts('memory','Budget',['96 total','96 per node'])+opts('seed','Seed',[871,872]),()=>{
+ const n=+$('nodes').value
+ const r=data.cluster.find(x=>x.n==n&&x.seed==+$('seed').value&&x.mode===$('mode').value&&x.each==($('memory').value==='96 total'?96/n:96))
+ return bars(Array.from({length:n},(_,i)=>['Owner '+(i+1),r['node'+(i+1)]||0]))+cards({'Total hours budget':r.each*n,'Database calls':r.calls,'P95 ms':r.p95.toFixed(2),'Response KiB':(r.bytes/1024).toFixed(1)})+'<details><summary>Replay the separate one-owner failure test</summary><p>Owner stopped → uncached fallback in '+data.failure.fallback_ms.toFixed(0)+' ms → write while fenced → restart and rejoin in '+data.failure.recovery_ms.toFixed(0)+' ms → updated value verified and fixture restored.</p></details>'
+ })}}
+try{
+ data=await(await fetch('./phase2.json')).json()
+ function show(){const key=Object.keys(pages).find(k=>location.hash==='#'+k)||'Arrivals'; for(const btn of nav.children)btn.setAttribute('aria-pressed',btn.textContent===key);pages[key]()}
+ for(const k of Object.keys(pages)){const b=document.createElement('button');b.textContent=k;b.onclick=()=>location.hash=k;nav.append(b)}
+ window.onhashchange=show;show()
+}catch{panel.textContent='Trial archive unavailable. Refresh or inspect the raw measurements below.'}
+</script></body></html>
