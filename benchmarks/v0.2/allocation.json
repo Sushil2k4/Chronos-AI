@@ -1,0 +1,30 @@
+{
+  "before": {
+    "postgres": {
+      "requests": 10000,
+      "mergeNs": 63132500,
+      "dbNs": 13435899200,
+      "mismatches": 0
+    },
+    "simulation": {
+      "requests": 500000,
+      "mergeNs": 1669578600,
+      "dbNs": 210394900,
+      "mismatches": 0
+    }
+  },
+  "after": {
+    "postgres": {
+      "requests": 10000,
+      "mergeNs": 30280400,
+      "dbNs": 13569002400,
+      "mismatches": 0
+    },
+    "simulation": {
+      "requests": 500000,
+      "mergeNs": 1326060400,
+      "dbNs": 192544200,
+      "mismatches": 0
+    }
+  }
+}

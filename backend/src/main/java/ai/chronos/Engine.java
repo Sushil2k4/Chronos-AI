@@ -289,8 +289,10 @@ public final class Engine {
             Collections.fill(states.subList(i, i + stride), "expired");
             continue;
           }
-          Collections.copy(rows.subList(i, i + stride), e.rows());
-          Collections.fill(states.subList(i, i + stride), "hit");
+          if (stride == 1) rows.set(i, e.rows().getFirst());
+          else Collections.copy(rows.subList(i, i + stride), e.rows());
+          if (stride == 1) states.set(i, "hit");
+          else Collections.fill(states.subList(i, i + stride), "hit");
           hits += stride;
           store.items.put(key, score(key, i, n, e.rows(), e.born(), e.hits() + 1, e.cost()));
         }
@@ -323,11 +325,13 @@ public final class Engine {
         for (int j = 0; j < data.size(); j += stride) {
           int i = span.from - first + j;
           if (rows.get(i) != null) continue;
-          var part = List.copyOf(data.subList(j, j + stride));
-          Collections.copy(rows.subList(i, i + stride), part);
+          if (stride == 1) rows.set(i, data.get(j));
+          else Collections.copy(rows, data);
           if (policy != Policy.NONE) {
             // Stable estimate of aggregation work, independent of noisy wall times.
-            double cost = 10 + part.stream().mapToLong(Bucket::count).sum();
+            var part = stride == 1 ? List.of(data.get(j)) : List.copyOf(data);
+            double cost = 10;
+            for (int b = 0; b < part.size(); b++) cost += part.get(b).count();
             var key = new Key(id, first + i, stride);
             store.put(key, score(key, i, n, part, now, 0, cost), policy, tick);
           }
