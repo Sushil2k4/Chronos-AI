@@ -36,6 +36,8 @@ jobs:
           python -m unittest discover benchmarks -p test_cluster.py
           python benchmarks/arrivals.py benchmarks/v0.3/arrivals.ndjson 8
           python benchmarks/controller.py benchmarks/v0.3/control.ndjson
+          python benchmarks/interference.py benchmarks/v0.3/interference.ndjson
+          python benchmarks/pacing.py benchmarks/v0.3/pacing.ndjson
           python benchmarks/phase2.py
           git diff --exit-code docs/phase2.json
           python benchmarks/export.py
