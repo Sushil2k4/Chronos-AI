@@ -31,3 +31,7 @@ All listed changes are pushed to origin/main. Preserve tag v0.1.0 at 57dcd6a. Us
 
 ## After 0.2
 Tag v0.2.0 and GitHub release verified at f08fc17. Verify 53251894522 passed. v0.1.0 unchanged. Post-release experiment 98b4f85 on main tested partial in-flight reuse without changing the deployed service. All 3840 PostgreSQL requests matched. See benchmarks/overlap/README.md and python benchmarks/edges.py benchmarks/overlap/edges.ndjson. Three additional deterministic concurrency tests passed. Timings on disjoint controls varied heavily. Next gate is staggered arrival and positive-capacity evaluation under controlled load before considering an opt-in service path.
+
+## Phase II continuation on main
+P0 at 14d57c2 and 0cedcb7 pushed. Reproduction and ten targeted tests passed. 328 trial matrix with 10051 matched and 445 busy at 32 workers. Follow-up 0f20985 had 256 matches. Keep exact default due to disjoint and timer controls. Reproduction in benchmarks/v0.3/README.md.
+P1 experimental controller uses 64-observation blocks, cold switches, hysteresis and a bounded decision log. CONTROL=true mvn -f backend/pom.xml test -Dtest=ControllerTest then python benchmarks/controller.py backend/target/control.ndjson. Two tests passed. 122880 simulation responses matched. Neither adaptive variant beat the strongest fixed modeled work. Next evaluate candidate artifacts offline without changing service defaults.
