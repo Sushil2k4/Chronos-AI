@@ -1,0 +1,150 @@
+{
+  "rows": 10000000,
+  "seconds": 52.03100000019185,
+  "trials": [
+    {
+      "index": "primary",
+      "repeat": 0,
+      "sparse": false,
+      "answer": [
+        161294,
+        4047770976
+      ],
+      "ms": 1791.705,
+      "scan": "Seq Scan",
+      "localReads": 105264
+    },
+    {
+      "index": "primary",
+      "repeat": 0,
+      "sparse": true,
+      "answer": [
+        789,
+        19856187
+      ],
+      "ms": 1160.893,
+      "scan": "Seq Scan",
+      "localReads": 105264
+    },
+    {
+      "index": "primary",
+      "repeat": 1,
+      "sparse": true,
+      "answer": [
+        789,
+        19856187
+      ],
+      "ms": 1143.618,
+      "scan": "Seq Scan",
+      "localReads": 105264
+    },
+    {
+      "index": "primary",
+      "repeat": 1,
+      "sparse": false,
+      "answer": [
+        161294,
+        4047770976
+      ],
+      "ms": 1100.907,
+      "scan": "Seq Scan",
+      "localReads": 105264
+    },
+    {
+      "index": "time",
+      "repeat": 0,
+      "sparse": false,
+      "answer": [
+        161294,
+        4047770976
+      ],
+      "ms": 6681.994,
+      "scan": "Bitmap Heap Scan",
+      "localReads": 31213
+    },
+    {
+      "index": "time",
+      "repeat": 0,
+      "sparse": true,
+      "answer": [
+        789,
+        19856187
+      ],
+      "ms": 99.966,
+      "scan": "Bitmap Heap Scan",
+      "localReads": 31213
+    },
+    {
+      "index": "time",
+      "repeat": 1,
+      "sparse": true,
+      "answer": [
+        789,
+        19856187
+      ],
+      "ms": 95.443,
+      "scan": "Bitmap Heap Scan",
+      "localReads": 31213
+    },
+    {
+      "index": "time",
+      "repeat": 1,
+      "sparse": false,
+      "answer": [
+        161294,
+        4047770976
+      ],
+      "ms": 81.668,
+      "scan": "Bitmap Heap Scan",
+      "localReads": 31213
+    },
+    {
+      "index": "compound",
+      "repeat": 0,
+      "sparse": false,
+      "answer": [
+        161294,
+        4047770976
+      ],
+      "ms": 5656.337,
+      "scan": "Bitmap Heap Scan",
+      "localReads": 31213
+    },
+    {
+      "index": "compound",
+      "repeat": 0,
+      "sparse": true,
+      "answer": [
+        789,
+        19856187
+      ],
+      "ms": 31.379,
+      "scan": "Bitmap Heap Scan",
+      "localReads": 12531
+    },
+    {
+      "index": "compound",
+      "repeat": 1,
+      "sparse": true,
+      "answer": [
+        789,
+        19856187
+      ],
+      "ms": 33.201,
+      "scan": "Bitmap Heap Scan",
+      "localReads": 12531
+    },
+    {
+      "index": "compound",
+      "repeat": 1,
+      "sparse": false,
+      "answer": [
+        161294,
+        4047770976
+      ],
+      "ms": 91.836,
+      "scan": "Bitmap Heap Scan",
+      "localReads": 31213
+    }
+  ]
+}
