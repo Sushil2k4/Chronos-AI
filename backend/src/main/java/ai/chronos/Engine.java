@@ -262,7 +262,12 @@ public final class Engine {
   }
 
   public Answer query(Query q) {
-    return coordinator.run(q, policy != Policy.NONE, () -> execute(q));
+    return query(q, true);
+  }
+
+  // Package-local research control. Never bypass admission or generation leases.
+  Answer query(Query q, boolean shareExact) {
+    return coordinator.run(q, shareExact && policy != Policy.NONE, () -> execute(q));
   }
 
   private Answer execute(Query q) {

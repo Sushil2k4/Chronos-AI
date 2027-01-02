@@ -19,6 +19,8 @@ final class OverlapSource implements Source {
       long calls,
       long hours,
       long joinedHours,
+      long participants,
+      long reservationNs,
       long redundantInterior,
       long dbNs,
       long waitNs,
@@ -29,6 +31,8 @@ final class OverlapSource implements Source {
   private final LongAdder calls = new LongAdder(),
       hours = new LongAdder(),
       joined = new LongAdder(),
+      participants = new LongAdder(),
+      reservationNs = new LongAdder(),
       interior = new LongAdder(),
       dbNs = new LongAdder(),
       waitNs = new LongAdder();
@@ -48,6 +52,8 @@ final class OverlapSource implements Source {
         calls.sum(),
         hours.sum(),
         joined.sum(),
+        participants.sum(),
+        reservationNs.sum(),
         interior.sum(),
         dbNs.sum(),
         waitNs.sum(),
@@ -115,7 +121,10 @@ final class OverlapSource implements Source {
 
   public List<Bucket> fetch(Query q, int from, int to) {
     if (from < 0 || to > 744 || from >= to) throw new IllegalArgumentException();
+    long entered = System.nanoTime();
     var r = reserve(q.identity(), from, to);
+    reservationNs.add(System.nanoTime() - entered);
+    if (!r.borrowed.isEmpty()) participants.increment();
     // Publish our physical read before awaiting any borrowed data.
     var local = r.owned == null ? List.<Bucket>of() : execute(q, r.owned);
     if (r.borrowed.isEmpty()) return local;
@@ -126,7 +135,7 @@ final class OverlapSource implements Source {
     try {
       for (var part : r.borrowed) {
         var f = part.flight;
-        long remaining = TimeUnit.MILLISECONDS.toNanos(timeout) - (System.nanoTime() - start);
+        long remaining = TimeUnit.MILLISECONDS.toNanos(timeout) - (System.nanoTime() - entered);
         var data = f.future.get(Math.max(0, remaining), TimeUnit.NANOSECONDS);
         Collections.copy(
             result.subList(part.lo - from, part.hi - from),
