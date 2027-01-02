@@ -2,7 +2,7 @@ name: chronos-research
 x-engine: &engine
   image: chronos-ai-app:latest
   volumes:
-    - ./backend/target/chronos-0.2.0.jar:/app.jar:ro
+    - ./backend/target/chronos-0.3.0.jar:/app.jar:ro
   environment:
     BIND: 0.0.0.0
     DB_PASSWORD: ${DB_PASSWORD:?private local password required}

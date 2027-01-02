@@ -7,5 +7,14 @@ export default defineConfig({
   },
   webServer: process.env.APP_URL
     ? undefined
-    : { command: "npm run dev", url: "http://127.0.0.1:5173" },
+    : [
+        ...(process.env.LOCAL_JAR === "true"
+          ? [{
+              command: "java -Xmx256m -jar ../backend/target/chronos-0.3.0.jar --server.address=127.0.0.1",
+              url: "http://127.0.0.1:8080/api/load",
+              timeout: 90000,
+            }]
+          : []),
+        { command: "npm run dev", url: "http://127.0.0.1:5173" },
+      ],
 });
