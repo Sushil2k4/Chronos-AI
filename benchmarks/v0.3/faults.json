@@ -1,0 +1,13 @@
+{
+  "fallback_ms": 2072.3663999233395,
+  "recovery_ms": 12957.620800007135,
+  "epoch": 5,
+  "routingNs": 139900,
+  "node1": 4,
+  "bytes": 9009,
+  "calls": 6,
+  "hitHours": 0,
+  "hours": 48,
+  "fenced": 1,
+  "fallback": 2
+}
