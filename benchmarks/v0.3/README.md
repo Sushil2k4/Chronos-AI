@@ -74,3 +74,35 @@ Run python benchmarks/large.py with Docker and the cached postgres:17.7-alpine i
 ## Publishing
 
 python benchmarks/phase2.py creates the compact public snapshot from this folder. Test locally with CHROME=chrome node frontend/replay.mjs. The controller display shows seed 821. P95 values are never merged into a pooled quantile. A small number of repeated trials limits precision.
+
+## After the v0.3.0 tag
+
+Keep these separate from the release controls. From main with the local fixture and DB_PASSWORD exported run the following.
+
+```sh
+INTERFERENCE=true mvn -f backend/pom.xml test -Dtest=InterferenceTest
+python benchmarks/interference.py backend/target/interference.ndjson
+PACING=true mvn -f backend/pom.xml test -Dtest=SpacingTest
+python benchmarks/pacing.py backend/target/pacing.ndjson
+```
+
+### Overlapping foreground and speculative work
+
+At a three-connection limit, six paired seeds (881 through 886) reverse the on/off order on alternating starts. Each trial serves 96 rolling demands at capacity 48 and drains futures only at the end. Per-request timing includes the decision and submission. Total physical calls include speculative work. Worker admission checks spare connections before dispatch. A foreground query may still race with a previously admitted read.
+
+Without a pause the enabled policy averaged 95.33 total calls vs 96, but 112.33 hours vs 107. Paired mean call delta was -0.67, percentile interval [-3.67, 1.00]. With a requested 16 ms pause after each response it averaged 36.33 vs 96 calls, 107.33 vs 107 hours. Paired call delta was -59.67 [-60,-59]. Both mean p95 delta intervals included zero. Resample six paired seeds 5,000 times using seed 893. The interval is descriptive and cannot separate ordering, warmup or autocorrelation. One sequential reader plus one worker cannot establish fairness across independent tenants.
+
+### Pacing sensitivity
+
+One producer spins only until each scheduled dispatch, at most 28 ms across a wave of eight submitted tasks. This is a laboratory timing control that consumes CPU. The eight readers are prestarted and do not sleep. Six seeds 901 through 906 shuffle spacing and reverse mode order. Cold waves progress in ascending hour order with one-hour shifts. This differs from random registration after the original barrier. Measure observed interarrival gap as the span of actual worker starts divided by seven. Deadline latency includes dispatch lateness. Values below are means of six trials of 64 requests per mode.
+
+| Target ms | Actual mean ms | Edge calls | Edge hours | Exact p95 ms | Edge p95 ms |
+|---|---|---|---|---|---|
+| 0 | 0.032 | 61.5 | 184 | 6.409 | 4.324 |
+| 0.25 | 0.250 | 64 | 226.83 | 7.510 | 5.451 |
+| 0.5 | 0.499 | 64 | 347.33 | 3.937 | 4.049 |
+| 1 | 1.000 | 64 | 526.5 | 2.570 | 2.275 |
+| 2 | 1.998 | 64 | 769 | 3.759 | 3.197 |
+| 4 | 3.992 | 64 | 906.5 | 5.199 | 6.322 |
+
+Exact took 64 calls and 1,024 hours throughout. Every nonzero paced condition retained all calls even with substantial hour savings. Ascending adjacent requests typically each need a new suffix. Random registration can instead enclose intervals. The measured clock improvement changes the interpretation of the initial nominal 1 ms study. No universal latency or call reduction follows.

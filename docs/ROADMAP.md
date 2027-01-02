@@ -11,3 +11,5 @@
 2. Test overlapping foreground and speculative JDBC under separate bounded pools and cancellation budgets. Evaluate adaptive loss on additional shifted workloads.
 3. Validate a second chronological challenger on an untouched split, with both model orders. Keep registry and packaged models separate.
 4. Investigate parallel routing and durable writer epochs only with explicit failure and scale gates. Start from ADR 005 and the disposable cluster. Continue repeated stability and external validity studies.
+
+The first higher-resolution pacing and nonblocking interference runs are recorded after v0.3.0. Continue with randomized vs ascending interval issue order under identical deadlines. Check service and scheduled-to-completion latency separately before reconsidering overlap coordination.

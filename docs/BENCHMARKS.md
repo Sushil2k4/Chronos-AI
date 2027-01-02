@@ -32,3 +32,6 @@ Reports sum counters, weight hit rates by requests or hours and average nearest-
 
 ## Post-release studies
 [Phase II continuation](../benchmarks/v0.3/README.md) includes arrivals, policy switching, lifecycle comparisons, prefetch, multi-container and large SQL trials. [Interactive recorded results](https://sushil2k4.github.io/Chronos-AI/lab.html) and [archived prior report](v0.2/REPORT.pdf).
+
+## Follow-up on main
+[Precise pacing and nonblocking speculation](../benchmarks/v0.3/README.md#after-the-v030-tag) extend the archived release. At 1 ms achieved mean spacing both exact and edge made 64 calls per trial. Edge reduced retrieved hours from 1,024 to 526.5. The earlier barrier results are not representative of steadily ascending arrivals.
