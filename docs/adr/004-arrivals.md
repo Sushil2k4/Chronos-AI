@@ -1,0 +1,3 @@
+# Keep exact sharing as the service default
+
+Accepted for Phase II. The experimental edge registry can save JDBC work under measured contention, with no clear advantage at low arrival rates, on identical requests or with a warm cache. Preserve complete identities and a generation lease through reconstruction. In the union variant only the registering owner closes a batch. Followers cannot extend the deadline or cancel a leader. Waiting on borrowed edges charges time spent on the owned portion against the follower budget. JDBC and arbitrary sources still need their own deadlines. See benchmarks/v0.3.

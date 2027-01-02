@@ -27,6 +27,8 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
 class ArrivalStudyTest {
   @Autowired HikariDataSource pool;
 
+  static final boolean spaced = Boolean.parseBoolean(System.getenv("SPACED"));
+
   enum Mode {
     DIRECT,
     EXACT,
@@ -70,7 +72,7 @@ class ArrivalStudyTest {
 
   static long delay(Case c, int i, Random r, long previous) {
     return switch (c) {
-      case STAGGER, HALF_STAGGER, WARM_STAGGER -> i * 1_000_000L;
+      case STAGGER, HALF_STAGGER, WARM_STAGGER -> i * (spaced ? 20_000_000L : 1_000_000L);
       case UNIFORM -> r.nextLong(8_000_000);
       case POISSON -> previous + (long) (-Math.log1p(-r.nextDouble()) * 800_000);
       case BURST -> i / 4 * 4_000_000L;
@@ -113,7 +115,9 @@ class ArrivalStudyTest {
       Query sig = query(Case.MIXED, 0, i);
       truth.put(sig.identity(), pg.fetch(sig, 0, 744));
     }
-    try (var out = Files.newBufferedWriter(Path.of("target/arrivals.ndjson"));
+    try (var out =
+            Files.newBufferedWriter(
+                Path.of(spaced ? "target/spaced.ndjson" : "target/arrivals.ndjson"));
         var exec = Executors.newFixedThreadPool(33)) {
       for (int seed : new int[] {811, 812}) {
         var modes = new ArrayList<>(List.of(Mode.values()));
@@ -122,6 +126,10 @@ class ArrivalStudyTest {
           for (int w : new int[] {1, 2, 4, 8, 16, 32}) {
             if (w == 1 && c != Case.SYNC && c != Case.WARM) continue;
             for (Mode m : modes) {
+              if (spaced
+                  && (w != 8
+                      || (c != Case.STAGGER && c != Case.HALF_STAGGER)
+                      || (m != Mode.EXACT && m != Mode.EDGE))) continue;
               if (m != Mode.EDGE
                   && m != Mode.EXACT
                   && (w != 8
