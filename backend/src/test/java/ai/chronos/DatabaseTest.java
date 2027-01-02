@@ -49,4 +49,64 @@ class DatabaseTest {
                     + " ts<'2026-01-01 01:00 UTC')"));
     assertEquals(before + 1, engine.query(q(0, 1)).rows().getFirst().sum());
   }
+
+  @Test
+  @Transactional
+  void independentSqlOracle() {
+    // Use a transaction-local fixture including exact edges, a microsecond boundary,
+    // a filtered row and an empty hour. The public seed remains untouched.
+    db.execute("create temp table sales (like public.sales including all) on commit drop");
+    db.execute(
+        """
+        insert into sales(ts,cents,category,region,segment,quantity,event)
+        select ts, amount,'books',region,'consumer',1,'sale'
+        from (values
+         ('2026-01-01T00:00:00Z'::timestamptz,11,'east'),
+         ('2026-01-01T00:30:00Z',12,'east'),
+         ('2026-01-01T00:59:59.999999Z',15,'east'),
+         ('2026-01-01T01:00:00Z',900,'west'),
+         ('2026-01-01T02:00:00Z',100,'east'),
+         ('2026-01-01T03:00:00Z',700,'east')
+        ) as seed(ts,amount,region)
+        """);
+    var expected =
+        db.queryForList(
+            """
+            select count(s.cents) as n,sum(s.cents) as total,min(s.cents) as low,
+                   max(s.cents) as high,round(avg(s.cents),6) as average
+            from generate_series('2026-01-01T00:00:00Z'::timestamptz,
+                 '2026-01-01T02:00:00Z'::timestamptz,interval '1 hour') h
+            left join pg_temp.sales s on s.ts>=h and s.ts<h+interval '1 hour'
+               and s.region='east' and s.category='books'
+            group by h order by h
+            """);
+    assertEquals(3, expected.size());
+    assertEquals("12.666667", expected.getFirst().get("average").toString());
+    for (var mode : Planner.Mode.values())
+      for (var policy : Policy.values()) {
+        var e = new Engine(Source.postgres(db), policy, 480 * 8, mode);
+        for (var op : Query.Op.values()) {
+          var column =
+              switch (op) {
+                case COUNT -> "n";
+                case SUM -> "total";
+                case MIN -> "low";
+                case MAX -> "high";
+                case AVG -> "average";
+              };
+          var query =
+              new Query(
+                  Query.BASE, q(0, 3).end(), op, Map.of("region", "east", "category", "books"));
+          e.query(new Query(q(1, 1).start(), q(1, 1).end(), op, query.filters()));
+          for (int pass = 0; pass < 2; pass++) {
+            var rows = e.query(query).rows();
+            for (int i = 0; i < 3; i++)
+              assertEquals(
+                  Objects.toString(expected.get(i).get(column)),
+                  Objects.toString(rows.get(i).value(op)),
+                  mode + " " + policy + " " + op + " hour " + i);
+          }
+        }
+      }
+  }
 }
